@@ -194,8 +194,9 @@ def _bump_minor(
 ) -> tuple[int, int, str]:
     """Return the next minor version tuple."""
     if current is None:
-        # No previous release found for this scope — start at v1.1
-        return (1, 1, default_qualifier)
+        # No previous release found for this scope — create the initial
+        # baseline release at v1.0 rather than skipping directly to v1.1.
+        return (1, 0, default_qualifier)
     major, minor, qualifier = current
     return (major, minor + 1, qualifier)
 
