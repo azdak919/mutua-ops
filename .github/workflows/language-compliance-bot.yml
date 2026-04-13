@@ -1,0 +1,55 @@
+name: Language Compliance Bot
+
+on:
+  schedule:
+    # Every Monday at 07:00 UTC (staggered from concordance bot)
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      org_size:
+        description: >
+          Current organization size (number of workers/members).
+          When provided, triggers threshold review across ALL jurisdictions.
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  language-compliance-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Configure git identity
+        run: |
+          git config user.name "language-compliance-bot"
+          git config user.email "language-compliance-bot@users.noreply.github.com"
+
+      - name: Run language compliance bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "${{ inputs.org_size }}" ]; then
+            python 05_OPERATIONS/bots/language_compliance_bot.py --org-size "${{ inputs.org_size }}"
+          else
+            python 05_OPERATIONS/bots/language_compliance_bot.py
+          fi
+
+      - name: Push state and last_verified updates
+        run: |
+          git push origin HEAD
