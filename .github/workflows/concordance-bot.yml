@@ -37,7 +37,7 @@ jobs:
       - name: Run concordance bot
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python 05_OPERATIONS/bots/concordance_bot.py
+        run: python 07_AUTOMATION/BOTS/concordance_bot.py
 
       - name: Push state and last_verified updates
         run: |

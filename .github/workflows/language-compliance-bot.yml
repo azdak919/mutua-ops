@@ -45,9 +45,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -n "${{ inputs.org_size }}" ]; then
-            python 05_OPERATIONS/bots/language_compliance_bot.py --org-size "${{ inputs.org_size }}"
+            python 07_AUTOMATION/BOTS/language_compliance_bot.py --org-size "${{ inputs.org_size }}"
           else
-            python 05_OPERATIONS/bots/language_compliance_bot.py
+            python 07_AUTOMATION/BOTS/language_compliance_bot.py
           fi
 
       - name: Push state and last_verified updates
