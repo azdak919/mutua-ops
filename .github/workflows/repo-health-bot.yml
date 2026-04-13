@@ -1,0 +1,42 @@
+name: Repository Health Bot
+
+on:
+  schedule:
+    # Every Sunday at 05:00 UTC — before the Monday concordance run
+    - cron: "0 5 * * 0"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  repo-health-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Configure git identity
+        run: |
+          git config user.name "repo-health-bot"
+          git config user.email "repo-health-bot@users.noreply.github.com"
+
+      - name: Run repository health bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python 07_AUTOMATION/BOTS/repo_health_bot.py
+
+      - name: Push RFC if generated
+        run: |
+          git push origin HEAD
