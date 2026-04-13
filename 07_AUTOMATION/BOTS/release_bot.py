@@ -101,6 +101,24 @@ def process_jurisdiction(bot_file: Path) -> list[Path]:
     last_hash = state.get("governance_hash", "")
     today = date.today().isoformat()
 
+    if not last_hash:
+        # First run — no baseline exists yet.  Record the current governance hash
+        # so that future runs can detect REAL changes, but do NOT generate a
+        # release.  The initial baseline release was created manually (e.g.
+        # v1.0-beta_CA-QC.md); a bot-generated release is only warranted when
+        # governance content actually changes after this baseline is set.
+        print(
+            f"  [INIT] First run for {jurisdiction}: recording baseline hash. "
+            "No release generated."
+        )
+        current_version = _get_latest_version(scope)
+        state["governance_hash"] = current_hash
+        state["last_release_date"] = today
+        if current_version:
+            state["last_release"] = _format_version(current_version)
+        save_state(bot_file, BOT_TYPE, state)
+        return [bot_file.parent / ".bot_state"]
+
     if current_hash == last_hash:
         print(f"  [OK] No governance changes detected for {jurisdiction}.")
         return []
