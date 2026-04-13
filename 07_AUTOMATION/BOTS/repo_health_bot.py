@@ -53,6 +53,11 @@ REQUIRED_JURISDICTION_FILES = [
 # Required RFC subfolder name inside every jurisdiction leaf folder
 REQUIRED_RFC_SUBDIR = "RFC"
 
+# Required REF/ files inside every jurisdiction leaf folder
+REQUIRED_REF_FILES = [
+    "BLUEPRINT.json",
+]
+
 # Regex: find Markdown links — [text](target) — capturing the target
 _MD_LINK_RE = re.compile(r"\[(?:[^\[\]]*)\]\(([^)]+)\)")
 
@@ -239,6 +244,14 @@ def check_jurisdiction_structure() -> list[str]:
                 f"Missing `RFC/` subdirectory in jurisdiction folder `{rel_dir}/` "
                 f"(jurisdiction-local RFCs must be stored there)"
             )
+
+        ref_dir = jur_dir / "REF"
+        for required_ref in REQUIRED_REF_FILES:
+            if not (ref_dir / required_ref).exists():
+                problems.append(
+                    f"Missing `REF/{required_ref}` in jurisdiction folder `{rel_dir}/` "
+                    "(copy `03_JURISDICTIONS/TEMPLATE/BLUEPRINT.json.template` and fill it in)"
+                )
 
     return problems
 
