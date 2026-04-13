@@ -28,6 +28,7 @@ from bot_utils import (
     fetch_page_text,
     generate_rfc,
     git_commit_and_push,
+    jurisdiction_rfc_dir,
     load_state,
     parse_frontmatter,
     save_state,
