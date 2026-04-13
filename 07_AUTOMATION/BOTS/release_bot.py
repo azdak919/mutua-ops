@@ -161,7 +161,8 @@ def _hash_governance_docs(jur_path: Path) -> str:
             continue
         if f.name.endswith("_BOT.md"):
             continue
-        hasher.update(f.name.encode("utf-8"))
+        rel_path = f.relative_to(jur_path).as_posix()
+        hasher.update(rel_path.encode("utf-8"))
         hasher.update(f.read_bytes())
     return hasher.hexdigest()
 
