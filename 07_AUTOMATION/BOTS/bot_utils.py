@@ -41,9 +41,26 @@ def jurisdiction_rfc_dir(jurisdiction: str) -> Path:
     folder (e.g. 'CA/QC'). For main-project RFCs, pass ``rfc_dir=RFC_DIR``
     explicitly to ``generate_rfc()`` instead of relying on this function.
     """
-    return JURISDICTIONS_DIR.joinpath(*jurisdiction.split("/")) / "RFC"
+    parts = jurisdiction.split("/")
+    if not parts or any(part in {"", ".", ".."} for part in parts):
+        raise ValueError(f"Invalid jurisdiction path: {jurisdiction!r}")
 
+    base_dir = JURISDICTIONS_DIR.resolve()
+    jurisdiction_dir = (JURISDICTIONS_DIR.joinpath(*parts)).resolve()
 
+    try:
+        jurisdiction_dir.relative_to(base_dir)
+    except ValueError as exc:
+        raise ValueError(
+            f"Jurisdiction path escapes {JURISDICTIONS_DIR}: {jurisdiction!r}"
+        ) from exc
+
+    if not jurisdiction_dir.is_dir():
+        raise ValueError(
+            f"Jurisdiction directory does not exist: {jurisdiction_dir}"
+        )
+
+    return jurisdiction_dir / "RFC"
 # ---------------------------------------------------------------------------
 # Discovery
 # ---------------------------------------------------------------------------
