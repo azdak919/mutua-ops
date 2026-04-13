@@ -1,0 +1,55 @@
+name: Release Bot
+
+on:
+  # Run after either monitoring bot completes (successful or not — bot checks hash itself)
+  workflow_run:
+    workflows: ["Concordance Bot", "Language Compliance Bot"]
+    types: [completed]
+
+  # Also run when governance documents are pushed directly by a maintainer.
+  # Excludes bot metadata files (_BOT.md, .bot_state/) to avoid redundant runs.
+  push:
+    branches: [main]
+    paths:
+      - '03_JURISDICTIONS/**'
+      - '!03_JURISDICTIONS/**/*_BOT.md'
+      - '!03_JURISDICTIONS/**/.bot_state/**'
+
+  # Allow manual triggering for testing or on-demand releases.
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  release-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Full history needed so git commit works cleanly
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Configure git identity
+        run: |
+          git config user.name "release-bot"
+          git config user.email "release-bot@users.noreply.github.com"
+
+      - name: Run release bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python 07_AUTOMATION/BOTS/release_bot.py
+
+      - name: Push release file and state updates
+        run: |
+          git push origin HEAD
