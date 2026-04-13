@@ -56,8 +56,8 @@ REQUIRED_RFC_SUBDIR = "RFC"
 # Regex: find Markdown links — [text](target) — capturing the target
 _MD_LINK_RE = re.compile(r"\[(?:[^\[\]]*)\]\(([^)]+)\)")
 
-# Paths to skip when scanning for broken links (bot state, hidden dirs)
-_SKIP_PATH_PARTS = {".bot_state", ".git", ".github"}
+# Paths to skip when scanning for broken links (bot state, hidden dirs, RFC outputs)
+_SKIP_PATH_PARTS = {".bot_state", ".git", ".github", "RFC"}
 
 
 # ---------------------------------------------------------------------------

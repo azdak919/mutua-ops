@@ -36,6 +36,10 @@ def jurisdiction_rfc_dir(jurisdiction: str) -> Path:
 
     Jurisdiction-specific bot-generated RFCs are stored here, not in 04_RFC/.
     Main-project structural RFCs continue to use RFC_DIR (04_RFC/).
+
+    *jurisdiction* must be a slash-separated path matching a real jurisdiction
+    folder (e.g. 'CA/QC'). For main-project RFCs, pass ``rfc_dir=RFC_DIR``
+    explicitly to ``generate_rfc()`` instead of relying on this function.
     """
     return JURISDICTIONS_DIR.joinpath(*jurisdiction.split("/")) / "RFC"
 
@@ -163,6 +167,12 @@ def generate_rfc(
     filename = f"RFC-{today}-{slug}-{bot_type}-{change_type}.md"
 
     target_dir = rfc_dir if rfc_dir is not None else jurisdiction_rfc_dir(jurisdiction)
+    if rfc_dir is None and "/" not in jurisdiction:
+        # Safeguard: a jurisdiction string without '/' (e.g. 'MAIN') is not a valid
+        # jurisdiction path. Callers generating main-project RFCs must pass rfc_dir
+        # explicitly (rfc_dir=RFC_DIR).  Fall back to RFC_DIR rather than creating a
+        # bogus directory under 03_JURISDICTIONS/.
+        target_dir = RFC_DIR
     rfc_path = target_dir / filename
 
     if RFC_TEMPLATE.exists():
