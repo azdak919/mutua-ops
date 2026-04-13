@@ -1,0 +1,52 @@
+name: Meta Bot
+
+on:
+  # Run weekly — watches all other bots for staleness and health issues.
+  schedule:
+    - cron: "0 3 * * 0"  # Sunday 03:00 UTC
+
+  # Also run manually for on-demand health checks.
+  workflow_dispatch:
+    inputs:
+      max_stale_days:
+        description: "Flag bot states older than N days as stale (default: 14)"
+        required: false
+        default: "14"
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  meta-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Configure git identity
+        run: |
+          git config user.name "meta-bot"
+          git config user.email "meta-bot@users.noreply.github.com"
+
+      - name: Run meta bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          MAX_STALE="${{ inputs.max_stale_days || '14' }}"
+          python 07_AUTOMATION/BOTS/meta_bot.py --max-stale-days "$MAX_STALE"
+
+      - name: Push RFC if generated
+        run: |
+          git push origin HEAD
