@@ -1,3 +1,6 @@
+# Runs weekly (Sunday 05:00 UTC) to check structural integrity of the
+# repository: broken links, missing jurisdiction files, RFC availability.
+# When issues are found, generates an RFC in 04_RFC/ and opens a GitHub issue.
 name: Repository Health Bot
 
 on:
