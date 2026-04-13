@@ -154,12 +154,16 @@ def _hash_governance_docs(jur_path: Path) -> str:
     Excludes:
     - *_BOT.md files (bot configuration — metadata only, not governance content)
     - .bot_state/ directory (runtime state)
+    - RFC/ subdirectory (bot-generated jurisdiction RFCs — not governance content)
     """
     hasher = hashlib.sha256()
     for f in sorted(jur_path.rglob("*.md")):
         if ".bot_state" in f.parts:
             continue
         if f.name.endswith("_BOT.md"):
+            continue
+        # Skip jurisdiction-local RFC folder — bot outputs should not trigger releases
+        if "RFC" in f.relative_to(jur_path).parts:
             continue
         rel_path = f.relative_to(jur_path).as_posix()
         hasher.update(rel_path.encode("utf-8"))
@@ -234,10 +238,11 @@ def _generate_release_file(
     gov_docs = _list_docs(GOVERNANCE_DIR)
 
     is_french = language.lower() in ("fr", "french", "français")
+    jur_rfc_path = f"03_JURISDICTIONS/{jurisdiction}/RFC"
     content = (
-        _render_fr(version_str, scope, version, maintainer, jurisdiction, jur_docs, core_docs, gov_docs, today)
+        _render_fr(version_str, scope, version, maintainer, jurisdiction, jur_docs, core_docs, gov_docs, today, jur_rfc_path)
         if is_french
-        else _render_en(version_str, scope, version, maintainer, jurisdiction, jur_docs, core_docs, gov_docs, today)
+        else _render_en(version_str, scope, version, maintainer, jurisdiction, jur_docs, core_docs, gov_docs, today, jur_rfc_path)
     )
 
     release_path.write_text(content, encoding="utf-8")
@@ -246,7 +251,7 @@ def _generate_release_file(
 
 
 def _list_governance_docs(jur_path: Path) -> list[Path]:
-    """Return sorted governance Markdown files (excluding _BOT.md and .bot_state)."""
+    """Return sorted governance Markdown files (excluding _BOT.md, .bot_state, and RFC/)."""
     return [
         f for f in sorted(jur_path.glob("*.md"))
         if not f.name.endswith("_BOT.md")
@@ -288,6 +293,7 @@ def _render_fr(
     core_docs: list[Path],
     gov_docs: list[Path],
     today: str,
+    jur_rfc_path: str,
 ) -> str:
     major, minor, qualifier = version
     return f"""\
@@ -317,7 +323,7 @@ Cette publication mineure automatisée couvre le module juridictionnel **{scope}
 générée à la suite de modifications détectées dans les documents de gouvernance
 de la juridiction.
 
-Vérifier les RFC et les issues GitHub associées dans `04_RFC/` pour le détail
+Vérifier les RFC et les issues GitHub associées dans `{jur_rfc_path}/` pour le détail
 des changements ayant déclenché cette publication.
 
 ---
@@ -361,7 +367,7 @@ les RFC et issues associées avant d'appliquer les changements.
 
 - Incrément de version mineure déclenché par des modifications détectées dans
   `03_JURISDICTIONS/{jurisdiction}/`.
-- Consulter les RFC dans `04_RFC/` et les issues GitHub pour les changements
+- Consulter les RFC dans `{jur_rfc_path}/` et les issues GitHub pour les changements
   spécifiques.
 
 ---
@@ -398,6 +404,7 @@ def _render_en(
     core_docs: list[Path],
     gov_docs: list[Path],
     today: str,
+    jur_rfc_path: str,
 ) -> str:
     major, minor, qualifier = version
     return f"""\
@@ -425,7 +432,7 @@ def _render_en(
 This automated minor release covers the **{scope}** jurisdiction module,
 generated following detected updates to governance documents.
 
-Review the RFCs and GitHub issues in `04_RFC/` for details on the changes
+Review the RFCs and GitHub issues in `{jur_rfc_path}/` for details on the changes
 that triggered this release.
 
 ---
@@ -468,7 +475,7 @@ review the associated RFC(s) and GitHub issue(s) before applying changes.
 
 - Minor version bump triggered by changes detected in
   `03_JURISDICTIONS/{jurisdiction}/`.
-- Review RFC(s) in `04_RFC/` and GitHub issue(s) for specific changes.
+- Review RFC(s) in `{jur_rfc_path}/` and GitHub issue(s) for specific changes.
 
 ---
 
@@ -505,6 +512,7 @@ def _create_review_issue(
     maintainer: str,
     release_path: Path,
 ) -> None:
+    jur_rfc_path = f"03_JURISDICTIONS/{jurisdiction}/RFC"
     labels = ["release-candidate", f"jurisdiction:{jurisdiction}", "human-review-required"]
     ensure_github_labels(labels)
     create_github_issue(
@@ -517,7 +525,7 @@ def _create_review_issue(
             f"- **Scope:** {scope}\n\n"
             "## Review checklist\n\n"
             "- [ ] Verify that the governance documents changed as expected.\n"
-            "- [ ] Review any associated RFC(s) in `04_RFC/`.\n"
+            f"- [ ] Review any associated RFC(s) in `{jur_rfc_path}/`.\n"
             "- [ ] Confirm that the minor version increment is appropriate.\n\n"
             "## Major version promotion\n\n"
             f"If this release warrants a **major version increment**, the "

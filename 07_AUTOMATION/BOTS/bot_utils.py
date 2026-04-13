@@ -25,8 +25,19 @@ import requests
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 JURISDICTIONS_DIR = REPO_ROOT / "03_JURISDICTIONS"
-RFC_DIR = REPO_ROOT / "04_RFC"
+RFC_DIR = REPO_ROOT / "04_RFC"          # main-project RFCs only
 RFC_TEMPLATE = RFC_DIR / "RFC_TEMPLATE.md"
+
+
+def jurisdiction_rfc_dir(jurisdiction: str) -> Path:
+    """Return the RFC directory local to a jurisdiction folder.
+
+    'CA/QC' → 03_JURISDICTIONS/CA/QC/RFC/
+
+    Jurisdiction-specific bot-generated RFCs are stored here, not in 04_RFC/.
+    Main-project structural RFCs continue to use RFC_DIR (04_RFC/).
+    """
+    return JURISDICTIONS_DIR.joinpath(*jurisdiction.split("/")) / "RFC"
 
 
 # ---------------------------------------------------------------------------
@@ -137,12 +148,22 @@ def generate_rfc(
     proposed_solution: str,
     supporting_evidence: str,
     extra_fields: dict[str, str] | None = None,
+    rfc_dir: Path | None = None,
 ) -> Path:
-    """Create a pre-filled RFC file in 04_RFC/ and return its Path."""
+    """Create a pre-filled RFC file and return its Path.
+
+    Destination logic:
+    - If *rfc_dir* is explicitly provided, write there.
+    - Otherwise write to the jurisdiction-local RFC folder
+      (03_JURISDICTIONS/<jurisdiction>/RFC/), keeping jurisdiction RFCs
+      separate from main-project RFCs in 04_RFC/.
+    """
     today = date.today().isoformat()
     slug = _jurisdiction_slug(jurisdiction)
     filename = f"RFC-{today}-{slug}-{bot_type}-{change_type}.md"
-    rfc_path = RFC_DIR / filename
+
+    target_dir = rfc_dir if rfc_dir is not None else jurisdiction_rfc_dir(jurisdiction)
+    rfc_path = target_dir / filename
 
     if RFC_TEMPLATE.exists():
         template = RFC_TEMPLATE.read_text(encoding="utf-8")
@@ -187,7 +208,7 @@ def generate_rfc(
         for key, value in extra_fields.items():
             content += f"\n\n---\n\n## {key}\n\n{value}\n"
 
-    RFC_DIR.mkdir(parents=True, exist_ok=True)
+    target_dir.mkdir(parents=True, exist_ok=True)
     rfc_path.write_text(content, encoding="utf-8")
     print(f"[RFC] Generated {rfc_path.relative_to(REPO_ROOT)}")
     return rfc_path
