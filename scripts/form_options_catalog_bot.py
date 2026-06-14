@@ -115,11 +115,54 @@ def build_options(jurisdiction: str) -> dict:
     }
     return options
 
+def print_llm_assist_prompt(jurisdiction: str, law_url: str = None):
+    """Prints a minimal low-token prompt the user can feed to an LLM (using our existing PROMPTS workflow)
+    to generate richer form_options for this jurisdiction.
+    """
+    prompt = f"""You are helping improve the beginner-friendly survey for the {jurisdiction} COOP-OS module.
+
+Use only these small files for context (low token usage):
+- 03_JURISDICTIONS/TEMPLATE/form_options.json
+- 03_JURISDICTIONS/{jurisdiction}/STATUTS_TYPE.md
+- 03_JURISDICTIONS/{jurisdiction}/CONCORDANCE.md
+- 03_JURISDICTIONS/{jurisdiction}/form_options.json (the current scaffold)
+- 00_CORE/MISSION_AND_PRINCIPLES.md (for COOP-OS alignment)
+
+Task:
+Improve and expand the form_options.json so the web survey becomes extremely easy for people with zero experience.
+
+Add or refine these sections with good, jurisdiction-appropriate selectable options:
+- member_categories (with legal notes)
+- object_templates (3-5 safe pre-written mission/object phrasings that match the law + COOP-OS)
+- common_activities (10+ common co-op sectors)
+- board_size_suggestions
+- term_length_suggestions
+- territory_suggestions
+- commitment_suggestions (for vision/engagements)
+- fiscal_year_end_suggestions (common dates)
+- share_value_suggestions (typical qualifying share amounts)
+
+Make the language user-friendly and encouraging. Always allow "custom" / "other".
+
+Output ONLY the complete updated form_options.json content.
+
+Law reference (use if provided): {law_url or 'use the one in the files'}
+"""
+    print("\n=== LOW-TOKEN LLM PROMPT FOR BETTER OPTIONS ===\n")
+    print(prompt)
+    print("\n(Feed this + the allowed files to the LLM. Then save the output JSON.)")
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--jurisdiction", required=True, help="e.g. CA/QC or CA/ON")
+    parser.add_argument("--jurisdiction", required=True, help="e.g. CA/QC or CA/ON or CA/MB")
     parser.add_argument("--output", default=None, help="Optional output file path")
+    parser.add_argument("--llm-assist", action="store_true", help="Print a minimal prompt for LLM to generate richer options (uses our low-token workflow)")
+    parser.add_argument("--law-url", default=None, help="Optional law URL for the LLM prompt")
     args = parser.parse_args()
+
+    if args.llm_assist:
+        print_llm_assist_prompt(args.jurisdiction, args.law_url)
+        return
 
     options = build_options(args.jurisdiction)
 
@@ -136,7 +179,7 @@ def main():
 
     print(f"Generated form options for {args.jurisdiction} → {out_path}")
     print("Review and customize the lists so the web survey offers friendly, jurisdiction-appropriate choices.")
-    print("You can re-run this bot after updating STATUTS_TYPE.md or CONCORDANCE.md.")
+    print("Re-run with --llm-assist to get a low-token prompt for even better AI-generated options.")
 
 if __name__ == "__main__":
     main()
