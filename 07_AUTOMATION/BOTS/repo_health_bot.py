@@ -23,6 +23,7 @@ Environment variables:
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from datetime import date
@@ -145,10 +146,13 @@ def run() -> None:
         labels=labels,
     )
 
-    git_commit_and_push(
-        [rfc_path],
-        f"bot(repo-health): structural issues RFC [{today}]",
-    )
+    if os.getenv("GITHUB_TOKEN") or os.getenv("CI"):
+        git_commit_and_push(
+            [rfc_path],
+            f"bot(repo-health): structural issues RFC [{today}]",
+        )
+    else:
+        print(f"[REPO-HEALTH] Local run: RFC generated at {rfc_path}. Review and commit manually (no GITHUB_TOKEN/CI).")
 
 
 # ---------------------------------------------------------------------------
