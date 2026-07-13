@@ -3,6 +3,11 @@ bot_utils.py — Shared utilities for jurisdiction-agnostic COOP-OS bots.
 
 Design: zero jurisdiction hardcoding. Every function works with any
 jurisdiction discovered under 03_JURISDICTIONS/**/*_BOT.md.
+
+Top-down rule (see 07_AUTOMATION/TOP_DOWN_ADAPTATION.md):
+  local law > COOP-OS Core intent > jurisdiction module > adopter docs.
+Bots adapt local expression; they must not invent cross-jurisdiction mixes
+or silently rewrite Core principles.
 """
 
 from __future__ import annotations
@@ -234,6 +239,24 @@ def generate_rfc(
     if extra_fields:
         for key, value in extra_fields.items():
             content += f"\n\n---\n\n## {key}\n\n{value}\n"
+
+    # Top-down reminder so human reviewers never treat bot RFCs as Core rewrites
+    content += (
+        "\n\n---\n\n"
+        "## Hierarchy reminder (COOP-OS top-down)\n\n"
+        "1. **Local statute / public law** always prevails.\n"
+        "2. **COOP-OS Core** (`00_CORE/`) holds universal intent "
+        "(mission, evidence, neutrality, deliberation, reserves).\n"
+        "3. **Jurisdiction modules** adapt Core expression to local law — "
+        "they do not invent cross-jurisdiction mixes.\n"
+        "4. Prefer changing *local expression* in this jurisdiction; "
+        "if universal intent must change, open a **main** RFC in `04_RFC/` "
+        "and update Core after review.\n"
+        "5. After a local improvement, bots should re-scan **sibling** "
+        "jurisdictions for the same Core intent (adapted wording), "
+        "never copy-paste foreign statute text.\n"
+        "\nSee `07_AUTOMATION/TOP_DOWN_ADAPTATION.md`.\n"
+    )
 
     target_dir.mkdir(parents=True, exist_ok=True)
     rfc_path.write_text(content, encoding="utf-8")
