@@ -1,0 +1,70 @@
+# Bidirectional Core ↔ jurisdiction intent propagation.
+# Local law bots remain authoritative for each place; this bot only proposes
+# intent-level RFCs (top-down / bottom-up / lateral).
+name: Intent Propagation Bot
+
+on:
+  schedule:
+    # After meta-bot (Sun 03:00) and before Monday concordance traffic
+    - cron: "30 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (detect only, no RFCs)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+  # Also when Core or jurisdiction intent surfaces change
+  push:
+    branches: [main]
+    paths:
+      - "00_CORE/**"
+      - "03_JURISDICTIONS/**/INTENT_MAP.md"
+      - "03_JURISDICTIONS/**/CONCORDANCE.md"
+      - "03_JURISDICTIONS/**/STATUTS_TYPE.md"
+      - "03_JURISDICTIONS/**/REGLEMENT_REGIE_INTERNE.md"
+      - "07_AUTOMATION/BOTS/intent_propagation_bot.py"
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  intent-propagation-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Configure git identity
+        run: |
+          git config user.name "intent-propagation-bot"
+          git config user.email "intent-propagation-bot@users.noreply.github.com"
+
+      - name: Run intent propagation bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DRY="${{ inputs.dry_run || 'false' }}"
+          if [ "$DRY" = "true" ]; then
+            python 07_AUTOMATION/BOTS/intent_propagation_bot.py --dry-run
+          else
+            python 07_AUTOMATION/BOTS/intent_propagation_bot.py
+          fi
+
+      - name: Push artifacts if generated
+        run: |
+          git push origin HEAD || true

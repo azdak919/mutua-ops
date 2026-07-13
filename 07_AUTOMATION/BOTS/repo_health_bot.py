@@ -49,6 +49,7 @@ REQUIRED_JURISDICTION_FILES = [
     "CONCORDANCE.md",
     "CONCORDANCE_BOT.md",
     "LANGUAGE_COMPLIANCE_BOT.md",
+    "INTENT_MAP.md",  # Core intent ↔ local expression (intent_propagation_bot)
 ]
 
 # Required RFC subfolder name inside every jurisdiction leaf folder
