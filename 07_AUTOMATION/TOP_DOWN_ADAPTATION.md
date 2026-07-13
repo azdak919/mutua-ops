@@ -59,6 +59,18 @@ When generating RFCs, shared footer (`bot_utils.generate_rfc`) reminds:
 
 > Core principles remain the source. Propose **local expression** changes, not silent Core rewrites. After a local improvement, scan siblings for the same **intent** (adapted wording).
 
+## Local particularities (never globalize)
+
+| Rule | Example |
+|---|---|
+| Legal synonyms are **pack-local** | QC « objet » (C-67.2); ON « objects » (CCA) — **not** world defaults |
+| Numeric floors only if pack sets them | QC 10 % reserve floor via `constraints.reserveMinPercent` |
+| Language charter clauses only if pack opts in | QC `languageCharter: true` |
+| Solidarity min classes only if pack opts in | QC solidarity ≥ 2 classes |
+| Core intents are universal | mission, evidence, neutrality, 72h, reserves, anti-capture |
+
+CI: `scripts/check_pack_isolation.py` fails if QC/ON fingerprints leak into other packs.
+
 ## G20 multi-level law
 
 Co-op statutes are **not always national**. Catalogue: `03_JURISDICTIONS/G20_REGISTRY.json`.

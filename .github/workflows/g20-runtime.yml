@@ -46,6 +46,9 @@ jobs:
             python3 scripts/generate_g20_runtime.py
           fi
 
+      - name: Pack isolation + Core guard
+        run: python3 scripts/check_pack_isolation.py
+
       - name: Intent baseline (no noise on first hash)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
