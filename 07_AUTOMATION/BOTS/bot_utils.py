@@ -126,27 +126,76 @@ def _state_path(bot_file: Path, bot_type: str) -> Path:
 
 def load_state(bot_file: Path, bot_type: str) -> dict[str, Any]:
     p = _state_path(bot_file, bot_type)
-    if p.exists():
-        return json.loads(p.read_text(encoding="utf-8"))
-    return {}
+    if not p.exists():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"[WARN] Corrupt state {p}: {exc} — starting empty", file=sys.stderr)
+        return {}
 
 
 def save_state(bot_file: Path, bot_type: str, state: dict[str, Any]) -> None:
     p = _state_path(bot_file, bot_type)
-    p.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+    p.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
 # Content fetching & hashing
 # ---------------------------------------------------------------------------
 
+_BROWSER_UA = (
+    "Mozilla/5.0 (compatible; COOP-OS-Bot/1.1; +https://github.com/azdak919/coop-os-draft) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+)
 
-def fetch_page_text(url: str, timeout: int = 30) -> str:
-    """Fetch a URL and return its text content. Returns empty string on error."""
+_SCRIPT_STYLE_RE = re.compile(
+    r"<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>",
+    re.IGNORECASE | re.DOTALL,
+)
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+def normalize_source_url(raw: str) -> str:
+    """Extract a clean http(s) URL from bot frontmatter (drops trailing notes)."""
+    raw = (raw or "").strip()
+    if not raw:
+        return ""
+    # First http(s) URL token only — ignores " (search …)" junk after the host
+    m = re.search(r"https?://[^\s)>\"]+", raw)
+    if not m:
+        return ""
+    url = m.group(0).rstrip(".,;")
+    return url
+
+
+def stabilize_page_text(html_or_text: str) -> str:
+    """Strip scripts/styles/tags and collapse whitespace so hashes ignore chrome noise."""
+    text = html_or_text or ""
+    text = _SCRIPT_STYLE_RE.sub(" ", text)
+    text = _TAG_RE.sub(" ", text)
+    text = _WS_RE.sub(" ", text).strip().lower()
+    return text
+
+
+def fetch_page_text(url: str, timeout: int = 45) -> str:
+    """Fetch a URL and return stabilized text for hashing. Empty string on error."""
+    url = normalize_source_url(url)
+    if not url:
+        print("[WARN] Empty or invalid source_url", file=sys.stderr)
+        return ""
+    headers = {
+        "User-Agent": _BROWSER_UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "fr-CA,fr;q=0.9,en-CA;q=0.8,en;q=0.7",
+    }
     try:
-        resp = requests.get(url, timeout=timeout, headers={"User-Agent": "coop-os-bot/1.0"})
+        resp = requests.get(url, timeout=timeout, headers=headers, allow_redirects=True)
         resp.raise_for_status()
-        return resp.text
+        # Prefer decoded text; stabilize for durable hashes
+        return stabilize_page_text(resp.text)
     except requests.RequestException as exc:
         print(f"[WARN] Could not fetch {url}: {exc}", file=sys.stderr)
         return ""
@@ -154,6 +203,35 @@ def fetch_page_text(url: str, timeout: int = 30) -> str:
 
 def content_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+# Bump when stabilize_page_text / hash input changes — bots rebaseline silently.
+CONTENT_HASH_ALGO_VERSION = 2
+
+
+def infer_law_change_type(old_hash: str, new_hash: str, page_text: str) -> str:
+    """Classify law page changes without false 'repeal' from boilerplate words.
+
+    Legal pages almost always contain 'repealed' / 'abrogé' for historical sections.
+    We only return 'repeal' on strong whole-page signals; default is 'amendment'.
+    """
+    if not old_hash:
+        return "initial_scan"
+    if not new_hash or old_hash == new_hash:
+        return "none"
+    # Strong title-level signals only (avoid any in-body 'repealed' hit)
+    head = (page_text or "")[:800].lower()
+    if re.search(
+        r"\b(act repealed|loi abrogée|this act is repealed|la présente loi est abrogée)\b",
+        head,
+    ):
+        return "repeal"
+    if re.search(
+        r"\b(this act is enacted|nouvelle loi intitulée|an act to enact)\b",
+        head,
+    ):
+        return "new_provision"
+    return "amendment"
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +264,9 @@ def generate_rfc(
     """
     today = date.today().isoformat()
     slug = _jurisdiction_slug(jurisdiction)
-    filename = f"RFC-{today}-{slug}-{bot_type}-{change_type}.md"
+    safe_type = re.sub(r"[^A-Za-z0-9_-]+", "-", bot_type).strip("-") or "BOT"
+    safe_change = re.sub(r"[^A-Za-z0-9_-]+", "-", change_type).strip("-") or "change"
+    base_name = f"RFC-{today}-{slug}-{safe_type}-{safe_change}"
 
     target_dir = rfc_dir if rfc_dir is not None else jurisdiction_rfc_dir(jurisdiction)
     if rfc_dir is None and "/" not in jurisdiction:
@@ -195,7 +275,14 @@ def generate_rfc(
         # explicitly (rfc_dir=RFC_DIR).  Fall back to RFC_DIR rather than creating a
         # bogus directory under 03_JURISDICTIONS/.
         target_dir = RFC_DIR
-    rfc_path = target_dir / filename
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    rfc_path = target_dir / f"{base_name}.md"
+    # Avoid silent overwrite if the bot runs twice the same day
+    n = 2
+    while rfc_path.exists():
+        rfc_path = target_dir / f"{base_name}-{n}.md"
+        n += 1
 
     if RFC_TEMPLATE.exists():
         template = RFC_TEMPLATE.read_text(encoding="utf-8")
@@ -203,14 +290,15 @@ def generate_rfc(
         template = _DEFAULT_RFC_TEMPLATE
 
     # Fill standard placeholders
-    rfc_number = f"AUTO-{slug}-{bot_type}"
+    rfc_number = f"AUTO-{slug}-{safe_type}"
     title = f"[BOT] {bot_type} change detected — {jurisdiction} ({change_type})"
+    proposer = f"{safe_type.lower()}-bot (automated)"
 
     content = (
         template
         .replace("[NUMBER]", rfc_number)
         .replace("[Title of Proposal]", title)
-        .replace("[Name]", "concordance-bot (automated)")
+        .replace("[Name]", proposer)
         .replace("Draft | Under Review | Amended | Accepted | Rejected", "Draft")
         .replace("YYYY-MM-DD\n**Cooling-Off", f"{today}\n**Cooling-Off")
         .replace("**Date Submitted:** YYYY-MM-DD", f"**Date Submitted:** {today}")
@@ -258,7 +346,6 @@ def generate_rfc(
         "\nSee `07_AUTOMATION/TOP_DOWN_ADAPTATION.md`.\n"
     )
 
-    target_dir.mkdir(parents=True, exist_ok=True)
     rfc_path.write_text(content, encoding="utf-8")
     print(f"[RFC] Generated {rfc_path.relative_to(REPO_ROOT)}")
     return rfc_path
