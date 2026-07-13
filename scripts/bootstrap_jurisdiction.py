@@ -47,14 +47,17 @@ except ImportError:
     print("Missing dependencies. Run: pip install requests beautifulsoup4")
     sys.exit(1)
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_DIR = ROOT / "03_JURISDICTIONS" / "TEMPLATE"
-JURS_DIR = ROOT / "03_JURISDICTIONS" / "CA"
+JURS_DIR = ROOT / "03_JURISDICTIONS"
 EXAMPLE_JUR = "ON"  # Use the smallest recent one as "closest example"
 
 def slug_to_path(slug: str) -> Path:
-    parts = slug.split("/")
-    return JURS_DIR / Path(*parts)
+    """'CA/AB' or 'FR' or 'US/NY' → under 03_JURISDICTIONS/."""
+    parts = [p for p in slug.split("/") if p and p not in (".", "..")]
+    if not parts:
+        raise ValueError(f"Invalid jurisdiction slug: {slug!r}")
+    return JURS_DIR.joinpath(*parts)
 
 def fetch_law_snippet(url: str, max_chars: int = 8000) -> str:
     """Fetch and clean a small, useful snippet of the law page.
