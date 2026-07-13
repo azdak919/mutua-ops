@@ -59,6 +59,20 @@ When generating RFCs, shared footer (`bot_utils.generate_rfc`) reminds:
 
 > Core principles remain the source. Propose **local expression** changes, not silent Core rewrites. After a local improvement, scan siblings for the same **intent** (adapted wording).
 
+## G20 multi-level law
+
+Co-op statutes are **not always national**. Catalogue: `03_JURISDICTIONS/G20_REGISTRY.json`.
+
+| Pattern | Examples |
+|---|---|
+| National | FR, DE, BR, ZA, MX… |
+| Subnational | CA provinces, AU states, US states |
+| Mixed | IN multi-state federal + state acts |
+| Sectoral national | JP (multiple co-op acts by type) |
+| Supranational optional | EU SCE (never replaces national law) |
+
+Bots discover any leaf under `03_JURISDICTIONS/**` with `*_BOT.md`. Empty `source_url` = skip fetch.
+
 ## Governance compiler (web)
 
 Pipeline (see `web/assets/compiler/`):
