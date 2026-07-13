@@ -1,0 +1,67 @@
+# Unattended G20 runtime: keep packs + hub + scaffolds in sync without a maintainer.
+name: G20 Runtime Sync
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"  # Monday 02:00 UTC
+  workflow_dispatch:
+    inputs:
+      promote_planned:
+        description: "Promote planned leaves to scaffold"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  g20-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Configure git
+        run: |
+          git config user.name "g20-runtime-bot"
+          git config user.email "g20-runtime-bot@users.noreply.github.com"
+
+      - name: Generate runtime packs + scaffolds
+        run: |
+          PROMOTE="${{ inputs.promote_planned || 'false' }}"
+          if [ "$PROMOTE" = "true" ]; then
+            python3 scripts/generate_g20_runtime.py --promote-planned
+          else
+            python3 scripts/generate_g20_runtime.py
+          fi
+
+      - name: Intent baseline (no noise on first hash)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 07_AUTOMATION/BOTS/intent_propagation_bot.py || true
+
+      - name: Repo health
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 07_AUTOMATION/BOTS/repo_health_bot.py || true
+
+      - name: Commit if changed
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "bot(g20): unattended runtime sync [$(date -u +%Y-%m-%d)]"
+            git push origin HEAD
+          fi
