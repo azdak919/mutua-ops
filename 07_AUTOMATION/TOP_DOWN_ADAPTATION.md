@@ -1,97 +1,80 @@
-# Top-down adaptation — how COOP-OS stays coherent across jurisdictions
+# Top-down *and* bottom-up adaptation — multi-jurisdiction intent
 
 ## The alpha (source rules)
 
-`00_CORE/` defines **universal** principles (the project’s source thought):
+`00_CORE/` defines **universal** principles. Machine catalogue:
 
-1. Single mission (but / purpose — not capture of the co-op)  
-2. Evidence-based decisions  
-3. Institutional neutrality  
-4. Rational / competence-based governance  
-5. Deliberative process (e.g. cooling-off / 72 h)  
-6. Economic accountability (indivisible reserves)  
-7. Anti-capture (freeloaders **and** “virtuous” hijacks)
+- [`00_CORE/core_intents.json`](../00_CORE/core_intents.json) — stable intent IDs  
+- [`00_CORE/INTENT_REGISTRY.md`](../00_CORE/INTENT_REGISTRY.md) — human map  
 
-These are the **source**. They do not change when a province or country is added.
+1. `mission.single` — single mission / but / purpose  
+2. `decisions.evidence` — evidence-based decisions  
+3. `neutrality.institutional` — institutional neutrality  
+4. `governance.rational` — competence-based governance  
+5. `deliberation.cooling` — cooling-off / deliberation  
+6. `economy.reserves` — indivisible reserves  
+7. `anti.capture` — anti-capture  
 
-## The hierarchy (never reverse)
+These IDs are the **source thought**. Jurisdiction modules map **local expression** onto them via `INTENT_MAP.md`.
+
+## Hierarchy (never reverse)
 
 ```
-Local statute / public law          ← always wins
+Local statute / public law          ← ALWAYS WINS in that place
         ↓
-COOP-OS Core (universal intent)     ← 00_CORE alpha
+COOP-OS Core intents (alpha)
         ↓
-Jurisdiction module                 ← 03_JURISDICTIONS/…
+Jurisdiction module (INTENT_MAP + concordance + language)
         ↓
 Adopter statutes & internal rules
         ↓
 Day-to-day practice (handbook)
 ```
 
-A jurisdiction **adapts** Core language to local law. It must **never** weaken Core intent below what the law allows as a floor of integrity, and **never** invent rules that contradict local statute.
+**No paradoxes:** improving Québec expression of `mission.single` does **not** force Ontario to import C-67.2 text. Siblings receive the **same intent**, rewritten under **their** law. Concordance / language bots for each place stay the legal gatekeepers.
 
-**No paradoxes:** if Québec work hardens a safeguard (e.g. clearer mission wording), other jurisdictions get the *same intent* expressed under *their* statute — not a copy of Québec law text, and not a silent Core fork.
+## Three directions (intent_propagation_bot)
 
-## Vocabulary (human vs legal)
+| Direction | Trigger | What bots do | Who still primes |
+|---|---|---|---|
+| **Top-down** | `00_CORE/**` or `core_intents.json` changes | RFC in **each** jurisdiction: adapt local expression of affected intents | Local concordance + language bots validate law/language |
+| **Bottom-up** | `INTENT_MAP` / statutes / RRI change in one jurisdiction | Classify `local_expression` vs `core_candidate`; main RFC in `04_RFC/` only if universal | Core not rewritten silently; humans deliberate |
+| **Lateral** | One jurisdiction improves an intent | Sibling RFCs: “same intent_id under *your* statute” | Target jurisdiction bots / maintainers decide |
 
-| Handbook (plain language) | Local legal synonym (examples) |
+Implementation: `07_AUTOMATION/BOTS/intent_propagation_bot.py`  
+Workflow: `.github/workflows/intent-propagation-bot.yml`
+
+## What each bot must do
+
+| Bot | Duty in this model |
 |---|---|
-| But / mission | QC: « objet » (C-67.2); EN statutes: often “objects” / purpose |
-| Règlement interne | bylaws / internal rules |
-| Réserve impartageable | indivisible reserve (as law allows) |
+| **`intent_propagation_bot`** | Understand intent IDs; open RFCs up / down / sideways — never auto-merge Core or foreign law |
+| **`concordance_bot`** | **Primes** for local cooperative law truth in that jurisdiction |
+| **`language_compliance_bot`** | **Primes** for local language obligations |
+| **`release_bot`** | Per-jurisdiction releases; Core version referenced, not forked silently |
+| **`repo_health_bot`** | Requires `INTENT_MAP.md`, Core catalogue, structure |
+| **`meta_bot`** | Watches all bots including intent propagation staleness |
 
-The generator and manuals prefer **but / mission** so members understand. Statutes may note the legal synonym so filings stay valid.
+When generating RFCs, shared footer (`bot_utils.generate_rfc`) reminds:
 
-## What bots must do
-
-| Bot | Top-down duty |
-|---|---|
-| `concordance_bot` | Watch **local** law; RFCs stay in jurisdiction `RFC/` — map changes back to Core concepts via CONCORDANCE |
-| `language_compliance_bot` | Local language obligations only; do not invent cross-jurisdiction mixing |
-| `release_bot` | Per-jurisdiction release files; Core version referenced, not forked silently |
-| `repo_health_bot` | Flag missing Core cross-refs, missing jurisdiction files, broken hierarchy docs |
-| `meta_bot` | Watch the watchers — ensure bots still enforce separation and learn from peer jurisdictions |
-
-When generating RFCs, bots remind humans:
-
-> Core principles remain the source. Propose **local expression** changes, not silent Core rewrites.
-
-### Feedback loop (adapt & improve)
-
-```
-Human edits one jurisdiction (e.g. CA/QC)
-        ↓
-Bots re-scan that module + siblings
-        ↓
-If only local law/expression → jurisdiction RFC + CONCORDANCE update
-If universal intent → main RFC in 04_RFC/ → Core after review
-        ↓
-Other jurisdictions update *their* expression (bots propose, humans accept)
-        ↓
-Generator handbook stays one engine → same structure everywhere
-```
-
-Bots **improve** by:
-
-1. Never hardcoding a single province’s statute into shared tools (`bot_utils` is jurisdiction-agnostic).  
-2. Discovering modules under `03_JURISDICTIONS/**`.  
-3. Attaching the hierarchy reminder to every bot RFC.  
-4. Preferring peer learning: “QC found a clearer mission label → EN packs use purpose/mission with local legal note.”
+> Core principles remain the source. Propose **local expression** changes, not silent Core rewrites. After a local improvement, scan siblings for the same **intent** (adapted wording).
 
 ## Generator (web)
 
 All jurisdictions share one handbook engine (`web/assets/coop-generator.js`):
 
-- Same document structure (identity → mission → statutes → field manual → hierarchy)  
-- Same Core safeguards (mission, 72h, neutrality, reserves, anti-capture)  
-- Jurisdiction-specific: law name, registry, language article, solidarity rules, OSM region packs  
+- Same structure (identity → mission/but → statutes → field manual → hierarchy)  
+- Same Core safeguards  
+- Jurisdiction-specific law name, registry, language, solidarity rules  
 
-Optional packs: `web/assets/jurisdictions/<key>.json` for future G20/world modules.
+Optional packs: `web/assets/jurisdictions/<key>.json`.
 
-## When you change one jurisdiction
+## When you change one jurisdiction (checklist)
 
-1. Update that module’s concordance / templates.  
-2. If the change is **universal intent**, open a **main** RFC in `04_RFC/` and update `00_CORE/` after review.  
-3. Let bots re-scan other jurisdictions for needed local expression updates — do not copy-paste law text across borders.
+1. Edit that module’s templates / concordance / `INTENT_MAP.md` as needed.  
+2. Expect **lateral** RFCs for siblings (same intent, their law).  
+3. If the change is **universal intent**, open or accept a **main** RFC in `04_RFC/` and update Core after review.  
+4. After Core lands, expect **top-down** RFCs for every module.  
+5. Never copy-paste statute text across borders.
 
-This is how one person’s work on Québec can reproduce in Ontario, Manitoba, B.C., then G20 — **same thought, local law**.
+This is how work on Québec can reproduce in Ontario, Manitoba, B.C., then G20 — **same thought, local law, bots that adapt both ways**.

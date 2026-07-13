@@ -50,6 +50,11 @@ DEFAULT_MAX_STALE_DAYS = 14
 # All bot types that write state files (used to check never-run)
 _MONITORED_BOT_TYPES = ["CONCORDANCE", "LANGUAGE_COMPLIANCE", "RELEASE"]
 
+# Intent propagation uses a global state file under 07_AUTOMATION/.bot_state/
+_INTENT_STATE = (
+    Path(__file__).resolve().parents[1] / ".bot_state" / "intent_propagation_state.json"
+)
+
 
 # ---------------------------------------------------------------------------
 # Entry point
@@ -65,6 +70,7 @@ def run(max_stale_days: int = DEFAULT_MAX_STALE_DAYS) -> None:
     issues.extend(_check_stale_and_never_run(today, max_stale_days))
     issues.extend(_check_ref_blueprints())
     issues.extend(_check_invalid_state_json())
+    issues.extend(_check_intent_propagation(today, max_stale_days))
 
     if not issues:
         print(f"[{BOT_TYPE}] All bots healthy. No issues detected.")
@@ -237,6 +243,66 @@ def _check_invalid_state_json() -> list[str]:
     print(
         f"[{BOT_TYPE}] JSON validity check: {len(problems)} invalid state file(s)."
     )
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# Check 4 — Intent propagation bot health
+# ---------------------------------------------------------------------------
+
+
+def _check_intent_propagation(today: date, max_stale_days: int) -> list[str]:
+    """Ensure intent_propagation_bot has run and INTENT_MAP files exist."""
+    problems: list[str] = []
+
+    # INTENT_MAP required in every leaf jurisdiction
+    for jur_dir in _find_jurisdiction_leaf_dirs():
+        imap = jur_dir / "INTENT_MAP.md"
+        if not imap.exists():
+            rel = jur_dir.relative_to(REPO_ROOT)
+            problems.append(
+                f"[missing-intent-map] `{rel}/INTENT_MAP.md` missing — "
+                "copy from TEMPLATE/INTENT_MAP.md so intent_propagation_bot can map Core intents."
+            )
+
+    core_intents = REPO_ROOT / "00_CORE" / "core_intents.json"
+    if not core_intents.exists():
+        problems.append(
+            "[missing-core-intents] `00_CORE/core_intents.json` missing — "
+            "intent propagation has no alpha catalogue."
+        )
+
+    if not _INTENT_STATE.exists():
+        problems.append(
+            "[never-run] intent_propagation_bot has no global state "
+            f"(`{_INTENT_STATE.relative_to(REPO_ROOT)}`). "
+            "Trigger workflow `intent-propagation-bot.yml` once to baseline."
+        )
+    else:
+        try:
+            st = json.loads(_INTENT_STATE.read_text(encoding="utf-8"))
+            last = st.get("last_run")
+            if last:
+                try:
+                    lv = date.fromisoformat(last)
+                    delta = (today - lv).days
+                    if delta > max_stale_days:
+                        problems.append(
+                            f"[stale] intent_propagation_bot last_run={last} "
+                            f"({delta} days ago, threshold {max_stale_days})."
+                        )
+                except ValueError:
+                    problems.append(
+                        f"[stale] intent_propagation_bot last_run={last!r} is not ISO date."
+                    )
+            else:
+                problems.append(
+                    "[stale] intent_propagation_bot state exists but has no last_run."
+                )
+        except (json.JSONDecodeError, OSError) as exc:
+            problems.append(f"[invalid-json] intent propagation state: {exc}")
+
+    print(f"[{BOT_TYPE}] Intent propagation check: {len(problems)} problem(s).")
     return problems
 
 
