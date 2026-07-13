@@ -601,33 +601,43 @@ def main() -> int:
     hub_draft: list[dict] = []
 
     for m in reg.get("members", []):
-        cname = m.get("name", "")
+        cname = m.get("name_local") or m.get("name", "")
+        cname_en = m.get("name_en") or m.get("name", "")
         tier = m.get("tier", "")
         for leaf in m.get("leaves", []):
+            leaf_name = leaf.get("name_local") or leaf.get("name")
             if leaf.get("status") == "planned":
-                # still list in hub as planned without pack? skip pack
                 hub_draft.append(
                     {
                         "key": path_to_key(leaf["path"]),
                         "path": leaf["path"],
-                        "name": leaf.get("name"),
+                        "name": leaf_name,
+                        "name_en": leaf.get("name_en") or leaf.get("name"),
                         "country": cname,
+                        "country_en": cname_en,
                         "status": "planned",
                         "law": leaf.get("law_name", ""),
                         "tier": tier,
                     }
                 )
                 continue
-            pack = build_pack(leaf, cname)
+            # build_pack uses leaf["name"] — prefer local endonym for display
+            leaf_for_pack = dict(leaf)
+            leaf_for_pack["name"] = leaf_name
+            pack = build_pack(leaf_for_pack, cname)
             pack["tier"] = tier
+            pack["name_en"] = leaf.get("name_en") or leaf.get("name")
+            pack["countryName_en"] = cname_en
             packs[pack["key"]] = pack
             entry = {
                 "key": pack["key"],
                 "path": pack["path"],
                 "id": pack["id"],
-                # Official place + statute names stay as in the registry (local language).
+                # Original mode: endonym / official local short name
                 "name": pack["name"],
+                "name_en": pack.get("name_en"),
                 "country": cname,
+                "country_en": cname_en,
                 "status": pack["status"],
                 "law": pack["law"]["name"],
                 "lang": pack.get("uiLang") or pack["langDefault"],
