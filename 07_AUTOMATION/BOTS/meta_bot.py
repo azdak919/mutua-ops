@@ -164,8 +164,21 @@ def _check_stale_and_never_run(
                 )
                 continue
 
-            # Concordance and Language bots use last_verified; Release bot uses last_release_date
-            last_verified = state.get("last_verified") or state.get("last_release_date")
+            if state.get("fetch_error"):
+                problems.append(
+                    f"[fetch-error] `{rel}` — last fetch failed for `{jurisdiction}` "
+                    f"(source may block bots or URL is wrong). "
+                    f"last_attempt={state.get('last_attempt', '?')} "
+                    f"url={state.get('source_url', '?')}"
+                )
+
+            # Concordance/Language: last_verified; Release: last_release_date;
+            # failed fetch still counts as a run via last_attempt
+            last_verified = (
+                state.get("last_verified")
+                or state.get("last_release_date")
+                or state.get("last_attempt")
+            )
             if not last_verified:
                 problems.append(
                     f"[stale] `{rel}` — state exists but has no `last_verified` "

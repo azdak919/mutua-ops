@@ -28,8 +28,10 @@ from bot_utils import (
     fetch_page_text,
     generate_rfc,
     git_commit_and_push,
-    jurisdiction_rfc_dir,
+    CONTENT_HASH_ALGO_VERSION,
+    infer_law_change_type,
     load_state,
+    normalize_source_url,
     parse_frontmatter,
     save_state,
     update_bot_file,
@@ -65,41 +67,62 @@ def run() -> None:
 
 
 def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
-    """Process one CONCORDANCE_BOT.md. Returns True if a change was detected."""
+    """Process one CONCORDANCE_BOT.md. Returns True if files were updated."""
     fm = parse_frontmatter(bot_file)
     jurisdiction = fm.get("jurisdiction", "UNKNOWN")
-    source_url = fm.get("source_url", "")
+    source_url = normalize_source_url(fm.get("source_url", ""))
     law = fm.get("law", "")
     law_version = fm.get("law_version", "")
 
     print(f"\n[{BOT_TYPE}] Processing {jurisdiction} — {law}")
 
     if not source_url:
-        print(f"  [WARN] No source_url in {bot_file}. Skipping.")
+        print(f"  [WARN] No valid source_url in {bot_file}. Skipping.")
         return False
 
     page_text = fetch_page_text(source_url)
+    today = date.today().isoformat()
+    state = load_state(bot_file, BOT_TYPE)
+
     if not page_text:
-        print(f"  [WARN] Could not fetch {source_url}. Skipping.")
-        return False
+        print(f"  [WARN] Could not fetch {source_url}. Recording fetch failure state.")
+        state["last_attempt"] = today
+        state["last_verified"] = state.get("last_verified") or today
+        state["fetch_error"] = "fetch_failed"
+        state["source_url"] = source_url
+        save_state(bot_file, BOT_TYPE, state)
+        changed_paths.append(_state_file(bot_file))
+        return True
 
     new_hash = content_hash(page_text)
-    state = load_state(bot_file, BOT_TYPE)
     old_hash = state.get("content_hash", "")
-    today = date.today().isoformat()
+    old_algo = int(state.get("hash_algo_version") or 1)
+
+    def _write_ok_state(msg: str) -> None:
+        print(msg)
+        update_bot_file(bot_file, today, law_version)
+        state["content_hash"] = new_hash
+        state["hash_algo_version"] = CONTENT_HASH_ALGO_VERSION
+        state["last_verified"] = today
+        state["last_attempt"] = today
+        state["law_version"] = law_version
+        state["source_url"] = source_url
+        state.pop("fetch_error", None)
+        save_state(bot_file, BOT_TYPE, state)
 
     if new_hash == old_hash:
-        print(f"  [OK] No change detected for {jurisdiction}.")
-        # Still update last_verified so the file reflects the check date
-        update_bot_file(bot_file, today, law_version)
-        state["last_verified"] = today
-        save_state(bot_file, BOT_TYPE, state)
-        return True  # commit the last_verified update
+        _write_ok_state(f"  [OK] No change detected for {jurisdiction}.")
+        return True
+
+    # First hash, or hash algorithm migration — silent rebaseline (no RFC flood)
+    if not old_hash or old_algo < CONTENT_HASH_ALGO_VERSION:
+        reason = "first hash" if not old_hash else f"hash algo v{old_algo}→v{CONTENT_HASH_ALGO_VERSION}"
+        _write_ok_state(f"  [INIT] Baseline for {jurisdiction} ({reason}) — no RFC.")
+        return True
 
     print(f"  [CHANGE] Content hash changed for {jurisdiction}!")
-    change_type = _infer_change_type(old_hash, new_hash, page_text)
+    change_type = infer_law_change_type(old_hash, new_hash, page_text)
 
-    # Generate RFC
     rfc_path = generate_rfc(
         jurisdiction=jurisdiction,
         bot_type=BOT_TYPE,
@@ -107,9 +130,11 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
         problem_statement=(
             f"The source law **{law}** ({jurisdiction}) appears to have changed.\n\n"
             f"- Source: {source_url}\n"
-            f"- Previous hash: `{old_hash or 'none (first run)'}`\n"
+            f"- Previous hash: `{old_hash}`\n"
             f"- New hash: `{new_hash}`\n"
-            f"- Detected: {today}\n\n"
+            f"- Detected: {today}\n"
+            f"- Inferred type: `{change_type}` "
+            f"(heuristic — confirm manually; pages often mention historical repeals)\n\n"
             "Review the CONCORDANCE registry entries to confirm whether any "
             "mapped articles, roles, processes, member categories, or economic "
             "mechanisms are affected."
@@ -119,16 +144,15 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
             f"2. Compare each article referenced in `{bot_file.relative_to(REPO_ROOT)}`.\n"
             "3. Update the CONCORDANCE registry rows where the legal text has changed.\n"
             "4. Update `law_version` and `last_verified` in the CONCORDANCE_BOT.md file.\n"
-            "5. If mandatory provisions changed, update dependent governance documents."
+            "5. If mandatory provisions changed, update dependent governance documents.\n"
+            "6. If this is only site chrome noise, update the hash baseline and close the RFC."
         ),
         supporting_evidence=(
-            f"Automated hash comparison detected a difference in the page content of "
-            f"{source_url} since the last verified snapshot ({state.get('last_verified', 'unknown')})."
+            f"Stabilized content hash comparison of {source_url} since "
+            f"{state.get('last_verified', 'unknown')}."
         ),
     )
 
-    # Create GitHub issue
-    slug = jurisdiction.replace("/", "-")
     labels = ["bot-alert", f"jurisdiction:{jurisdiction}", "legal-review"]
     ensure_github_labels(labels)
     create_github_issue(
@@ -144,10 +168,13 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
         labels=labels,
     )
 
-    # Update state
     state["content_hash"] = new_hash
+    state["hash_algo_version"] = CONTENT_HASH_ALGO_VERSION
     state["last_verified"] = today
+    state["last_attempt"] = today
     state["law_version"] = law_version
+    state["source_url"] = source_url
+    state.pop("fetch_error", None)
     save_state(bot_file, BOT_TYPE, state)
     update_bot_file(bot_file, today, law_version)
 
@@ -155,16 +182,8 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
     return True
 
 
-def _infer_change_type(old_hash: str, new_hash: str, page_text: str) -> str:
-    """Heuristic: classify the change type from page content keywords."""
-    text_lower = page_text.lower()
-    if not old_hash:
-        return "initial_scan"
-    if any(w in text_lower for w in ["abrogé", "abrogée", "repealed", "abrogado"]):
-        return "repeal"
-    if any(w in text_lower for w in ["nouveau", "new", "added", "ajouté", "nuevo"]):
-        return "new_provision"
-    return "amendment"
+def _state_file(bot_file: Path) -> Path:
+    return bot_file.parent / ".bot_state" / f"{BOT_TYPE.lower()}_state.json"
 
 
 if __name__ == "__main__":
