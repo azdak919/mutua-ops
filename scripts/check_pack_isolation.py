@@ -32,6 +32,9 @@ def main() -> int:
         note = pack.get("missionLegalNote") or ""
         c = pack.get("constraints") or {}
 
+        types = pack.get("types") or []
+        type_ids = {str(t.get("id") or "") for t in types if isinstance(t, dict)}
+
         if key != "qc":
             if "C-67.2" in note or "objet" in note.lower():
                 errors.append(f"{key}: QC objet/C-67.2 note leaked into missionLegalNote")
@@ -42,6 +45,16 @@ def main() -> int:
                 errors.append(f"{key}: languageCharter=True outside QC")
             if c.get("solidarityMinClasses", 0) >= 2 and key != "qc":
                 errors.append(f"{key}: solidarityMinClasses>=2 outside QC (verify intentional)")
+            # QC statutory type ids must not be the only catalogue elsewhere
+            qc_triad = {"travailleurs", "consommateurs", "solidarite"}
+            if type_ids and type_ids <= qc_triad and len(type_ids) == 3:
+                errors.append(f"{key}: QC statutory type triad (travailleurs/consommateurs/solidarite) leaked")
+            for t in types:
+                if not isinstance(t, dict):
+                    continue
+                blob = " ".join(str(t.get(x) or "") for x in ("label", "hint"))
+                if "québec" in blob.lower() or "c-67.2" in blob.lower() or "loi du québec" in blob.lower():
+                    errors.append(f"{key}: QC-specific wording in type option {t.get('id')}")
 
         if key != "on":
             if "Ontario" in note and "objects" in note:
