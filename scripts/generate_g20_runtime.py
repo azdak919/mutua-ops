@@ -193,38 +193,210 @@ LEXICONS = {
     },
 }
 
+# IR concept labels for handbook phrasing (not survey option ids)
 TYPE_LABELS = {
     "fr": {
         "worker": "de travailleurs",
         "consumer": "de consommateurs",
         "multi_stakeholder": "multi-parties prenantes",
+        "producer": "de producteurs",
+        "housing": "d’habitation",
+        "agricultural": "agricole",
+        "purchasing": "d’achat groupé",
+        "general": "",
     },
     "en": {
         "worker": "Worker",
         "consumer": "Consumer",
         "multi_stakeholder": "Multi-stakeholder",
+        "producer": "Producer",
+        "housing": "Housing",
+        "agricultural": "Agricultural",
+        "purchasing": "Purchasing",
+        "general": "Co-operative",
     },
     "es": {
         "worker": "de trabajo",
         "consumer": "de consumidores",
         "multi_stakeholder": "integral / mixta",
+        "producer": "de productores",
+        "housing": "de vivienda",
+        "agricultural": "agropecuaria",
+        "purchasing": "de aprovisionamiento",
+        "general": "",
     },
     "pt": {
         "worker": "de trabalho",
         "consumer": "de consumo",
         "multi_stakeholder": "mista",
+        "producer": "de produção",
+        "housing": "habitacional",
+        "agricultural": "agropecuária",
+        "purchasing": "de compras",
+        "general": "",
     },
     "de": {
         "worker": "Produktiv",
         "consumer": "Konsum",
         "multi_stakeholder": "Mehrparteien",
+        "producer": "Erzeuger",
+        "housing": "Wohnungs",
+        "agricultural": "landwirtschaftliche",
+        "purchasing": "Einkaufs",
+        "general": "",
     },
     "default": {
         "worker": "Worker",
         "consumer": "Consumer",
         "multi_stakeholder": "Multi-stakeholder",
+        "producer": "Producer",
+        "housing": "Housing",
+        "agricultural": "Agricultural",
+        "purchasing": "Purchasing",
+        "general": "Co-operative",
     },
 }
+
+# Survey type options: local law first. Never copy QC’s three statutory types worldwide.
+# Each option: id (form value), ir (compiler concept), label, hint, defaultMembers.
+def _t(id_, ir, label, hint, members=None):
+    return {
+        "id": id_,
+        "ir": ir,
+        "label": label,
+        "hint": hint,
+        "defaultMembers": members or {"user": False, "worker": False, "support": False},
+    }
+
+
+# Québec C-67.2 statutory types only (do not reuse elsewhere)
+TYPES_QC = [
+    _t("travailleurs", "worker", "Travailleurs",
+       "Les membres travaillent dans l’entreprise (Loi sur les coopératives)",
+       {"user": False, "worker": True, "support": False}),
+    _t("consommateurs", "consumer", "Consommateurs",
+       "Les membres utilisent les biens ou services",
+       {"user": True, "worker": False, "support": False}),
+    _t("solidarite", "multi_stakeholder", "Solidarité",
+       "Au moins deux catégories de membres (C-67.2)",
+       {"user": True, "worker": True, "support": False}),
+]
+
+# Common-law Canadian provinces — not the QC triad; open forms under local Act
+TYPES_CA_EN = [
+    _t("worker", "worker", "Worker", "Members work in the co-op",
+       {"user": False, "worker": True, "support": False}),
+    _t("consumer", "consumer", "Consumer / user", "Members use goods or services",
+       {"user": True, "worker": False, "support": False}),
+    _t("producer", "producer", "Producer / marketing", "Members market or process what they produce",
+       {"user": True, "worker": False, "support": False}),
+    _t("housing", "housing", "Housing", "Members occupy or manage housing",
+       {"user": True, "worker": False, "support": False}),
+    _t("multi_stakeholder", "multi_stakeholder", "Multi-stakeholder", "More than one member class",
+       {"user": True, "worker": True, "support": False}),
+]
+
+TYPES_FR = [
+    _t("scop", "worker", "SCOP", "Société coopérative et participative — salariés associés",
+       {"user": False, "worker": True, "support": False}),
+    _t("scic", "multi_stakeholder", "SCIC", "Société coopérative d’intérêt collectif — multi-sociétariat",
+       {"user": True, "worker": True, "support": True}),
+    _t("consommation", "consumer", "Consommation", "Coopérative de consommateurs",
+       {"user": True, "worker": False, "support": False}),
+    _t("habitation", "housing", "Habitation", "Coopérative d’habitants / HLM coopératif",
+       {"user": True, "worker": False, "support": False}),
+    _t("agricole", "agricultural", "Agricole", "Coopérative agricole / CUMA (à préciser)",
+       {"user": True, "worker": False, "support": False}),
+]
+
+TYPES_DE = [
+    _t("produktiv", "worker", "Produktivgenossenschaft", "Mitglieder arbeiten im Unternehmen",
+       {"user": False, "worker": True, "support": False}),
+    _t("konsum", "consumer", "Konsumgenossenschaft", "Mitglieder nutzen Waren oder Dienste",
+       {"user": True, "worker": False, "support": False}),
+    _t("wohnung", "housing", "Wohnungsgenossenschaft", "Mitglieder wohnen oder verwalten Wohnraum",
+       {"user": True, "worker": False, "support": False}),
+    _t("landwirtschaft", "agricultural", "Landwirtschaftliche Genossenschaft", "Erzeuger / Agrar",
+       {"user": True, "worker": False, "support": False}),
+    _t("kredit", "purchasing", "Kredit- / Einkaufsgenossenschaft", "Finanz- oder Einkaufskooperation",
+       {"user": True, "worker": False, "support": False}),
+]
+
+TYPES_ES = [
+    _t("trabajo", "worker", "Trabajo", "Los asociados trabajan en la cooperativa",
+       {"user": False, "worker": True, "support": False}),
+    _t("consumo", "consumer", "Consumo", "Los asociados usan bienes o servicios",
+       {"user": True, "worker": False, "support": False}),
+    _t("vivienda", "housing", "Vivienda", "Vivienda o gestión habitacional",
+       {"user": True, "worker": False, "support": False}),
+    _t("agropecuaria", "agricultural", "Agropecuaria", "Producción o comercialización agropecuaria",
+       {"user": True, "worker": False, "support": False}),
+    _t("servicios", "multi_stakeholder", "Servicios / mixta", "Varias clases de asociados",
+       {"user": True, "worker": True, "support": False}),
+]
+
+TYPES_PT = [
+    _t("trabalho", "worker", "Trabalho", "Os associados trabalham na cooperativa",
+       {"user": False, "worker": True, "support": False}),
+    _t("consumo", "consumer", "Consumo", "Os associados usam bens ou serviços",
+       {"user": True, "worker": False, "support": False}),
+    _t("habitacao", "housing", "Habitacional", "Habitação ou gestão imobiliária",
+       {"user": True, "worker": False, "support": False}),
+    _t("agropecuaria", "agricultural", "Agropecuária", "Produção ou comercialização rural",
+       {"user": True, "worker": False, "support": False}),
+    _t("credito", "purchasing", "Crédito", "Cooperativa de crédito / finanças",
+       {"user": True, "worker": False, "support": False}),
+]
+
+TYPES_US = [
+    _t("worker", "worker", "Worker", "Members work in the co-op",
+       {"user": False, "worker": True, "support": False}),
+    _t("consumer", "consumer", "Consumer", "Members buy goods or services",
+       {"user": True, "worker": False, "support": False}),
+    _t("producer", "producer", "Producer", "Members market production jointly",
+       {"user": True, "worker": False, "support": False}),
+    _t("purchasing", "purchasing", "Purchasing / shared services", "Members pool purchasing power",
+       {"user": True, "worker": False, "support": False}),
+    _t("housing", "housing", "Housing", "Members occupy or manage housing",
+       {"user": True, "worker": False, "support": False}),
+]
+
+TYPES_GENERIC_EN = list(TYPES_CA_EN)  # 5 common international forms
+
+
+def resolve_coop_types(key: str, path: str, lang: str, leaf: dict) -> list:
+    """Local law catalogue first; leaf.coop_types overrides; never force QC triad."""
+    if isinstance(leaf.get("coop_types"), list) and leaf["coop_types"]:
+        return leaf["coop_types"]
+    if key == "qc":
+        return [dict(t) for t in TYPES_QC]
+    if key in ("on", "mb", "bc", "ab", "sk", "fed", "ca-fed"):
+        return [dict(t) for t in TYPES_CA_EN]
+    country = path.split("/")[0].upper()
+    if country == "FR" or key == "fr":
+        return [dict(t) for t in TYPES_FR]
+    if country == "DE" or key == "de":
+        return [dict(t) for t in TYPES_DE]
+    if country in ("AR", "MX", "ES", "CL", "CO") or lang == "es":
+        return [dict(t) for t in TYPES_ES]
+    if country in ("BR", "PT") or lang == "pt":
+        return [dict(t) for t in TYPES_PT]
+    if country == "US" or key.startswith("us-"):
+        return [dict(t) for t in TYPES_US]
+    if country == "CA":
+        return [dict(t) for t in TYPES_CA_EN]
+    return [dict(t) for t in TYPES_GENERIC_EN]
+
+
+def type_labels_from_options(options: list, lang: str) -> dict:
+    """Handbook type phrases (grammar-safe). Survey labels stay on options[].label."""
+    base = dict(TYPE_LABELS.get(lang) or TYPE_LABELS["default"])
+    for t in options:
+        ir = t.get("ir") or t.get("id")
+        if ir and ir not in base and t.get("label"):
+            base[ir] = t["label"]
+    return base
+
 
 # Hard-coded live refinements (only these claim deep local floors)
 LIVE_OVERRIDES = {
@@ -242,6 +414,10 @@ LIVE_OVERRIDES = {
         ),
         "registry": "Registraire des entreprises du Québec (REQ)",
         "fieldReady": True,
+        "types": TYPES_QC,
+        "regionMode": "select",
+        "regionLabelFr": "Région administrative",
+        "regionLabelEn": "Administrative region",
     },
     "on": {
         "constraints": {
@@ -257,6 +433,7 @@ LIVE_OVERRIDES = {
         ),
         "registry": "Ontario Business Registry",
         "fieldReady": True,
+        "types": TYPES_CA_EN,
     },
     "mb": {
         "constraints": {
@@ -268,6 +445,7 @@ LIVE_OVERRIDES = {
         "missionLegalNote": "",
         "registry": "Companies Office (Manitoba)",
         "fieldReady": True,
+        "types": TYPES_CA_EN,
     },
     "bc": {
         "constraints": {
@@ -279,6 +457,7 @@ LIVE_OVERRIDES = {
         "missionLegalNote": "",
         "registry": "BC Registries",
         "fieldReady": True,
+        "types": TYPES_CA_EN,
     },
 }
 
@@ -302,10 +481,11 @@ def build_pack(leaf: dict, country_name: str) -> dict:
     key = path_to_key(path)
     lang = lang_base(leaf.get("lang", "en"))
     lex = dict(LEXICONS.get(lang) or LEXICONS["en"])
-    types = dict(TYPE_LABELS.get(lang) or TYPE_LABELS["default"])
     status = leaf.get("status", "scaffold")
     law_name = leaf.get("law_name", "Local co-operative statute (verify)")
     province_or_region = leaf.get("name", path)
+    coop_types = resolve_coop_types(key, path, lang, leaf)
+    type_labels = type_labels_from_options(coop_types, lang)
 
     # country codes for OSM
     cc = path.split("/")[0].lower()
@@ -330,7 +510,7 @@ def build_pack(leaf: dict, country_name: str) -> dict:
             "source_url": leaf.get("source_url") or "",
         },
         "lexicon": lex,
-        "typeLabels": types,
+        "typeLabels": type_labels,
         "constraints": {
             "solidarityMinClasses": 0,
             "supportBoardMaxThird": False,
@@ -347,18 +527,15 @@ def build_pack(leaf: dict, country_name: str) -> dict:
         "regionMode": "text",
         "regionLabelFr": "Région",
         "regionLabelEn": "Region",
-        "types": [
-            {"id": "travailleurs", "label": types["worker"], "hint": "Worker members"},
-            {"id": "consommateurs", "label": types["consumer"], "hint": "User / consumer members"},
-            {"id": "solidarite", "label": types["multi_stakeholder"], "hint": "More than one member class"},
-        ],
+        # Local catalogue — number and wording vary by jurisdiction (not always 3)
+        "types": coop_types,
         "generatorUrl": f"web/generate.html?jur={key}",
         "notes": leaf.get("notes", ""),
         "legal_system": leaf.get("legal_system", "unknown"),
         "tier": leaf.get("tier_hint"),
+        "hierarchy": "local_law_first_then_core",
     }
 
-    # FR mission note when ui is french
     if key in LIVE_OVERRIDES:
         ov = LIVE_OVERRIDES[key]
         pack["constraints"] = ov["constraints"]
@@ -367,6 +544,15 @@ def build_pack(leaf: dict, country_name: str) -> dict:
         pack["fieldReady"] = ov["fieldReady"]
         pack["disclaimerLevel"] = "standard"
         pack["status"] = "live"
+        if ov.get("types"):
+            pack["types"] = [dict(t) for t in ov["types"]]
+            pack["typeLabels"] = type_labels_from_options(pack["types"], lang)
+        if ov.get("regionMode"):
+            pack["regionMode"] = ov["regionMode"]
+        if ov.get("regionLabelFr"):
+            pack["regionLabelFr"] = ov["regionLabelFr"]
+        if ov.get("regionLabelEn"):
+            pack["regionLabelEn"] = ov["regionLabelEn"]
 
     return pack
 
