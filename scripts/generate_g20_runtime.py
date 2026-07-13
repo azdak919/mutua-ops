@@ -250,7 +250,7 @@ LIVE_OVERRIDES = {
         },
         "missionLegalNote": (
             "This purpose is the co-operative’s mission under the Co-operative Corporations Act "
-            "(often called “objects” in articles). Have counsel review before filing."
+            "(often called “objects” in articles of incorporation)."
         ),
         "registry": "Ontario Business Registry",
         "fieldReady": True,
@@ -263,8 +263,7 @@ LIVE_OVERRIDES = {
             "languageCharter": False,
         },
         "missionLegalNote": (
-            "This purpose is the co-operative’s mission under The Cooperatives Act (Manitoba). "
-            "Have counsel review before filing."
+            "This purpose is the co-operative’s mission under The Cooperatives Act (Manitoba)."
         ),
         "registry": "Companies Office (Manitoba)",
         "fieldReady": True,
@@ -277,8 +276,7 @@ LIVE_OVERRIDES = {
             "languageCharter": False,
         },
         "missionLegalNote": (
-            "This purpose is the co-operative’s mission under the Cooperative Association Act (B.C.). "
-            "Have counsel review before filing."
+            "This purpose is the co-operative’s mission under the Cooperative Association Act (B.C.)."
         ),
         "registry": "BC Registries",
         "fieldReady": True,
@@ -341,12 +339,10 @@ def build_pack(leaf: dict, country_name: str) -> dict:
             "languageCharter": False,
         },
         "missionLegalNote": (
-            f"This purpose expresses the co-operative’s mission under local law "
-            f"({law_name}). This handbook is a structured draft for field use: "
-            f"have qualified counsel in {province_or_region} review and adapt before any official filing."
+            f"This purpose expresses the co-operative’s mission under local law ({law_name})."
         ),
         "fieldReady": status == "live",
-        "disclaimerLevel": "certified_local" if status == "live" else "structured_draft",
+        "disclaimerLevel": "standard",
         "province": province_or_region,
         "countryCodes": cc,
         "stateNames": [province_or_region.lower()],
@@ -367,10 +363,7 @@ def build_pack(leaf: dict, country_name: str) -> dict:
     # FR mission note when ui is french
     if lang == "fr" and status != "live":
         pack["missionLegalNote"] = (
-            f"Ce but exprime la mission de la coopérative selon le droit local "
-            f"({law_name}). Ce manuel est un brouillon structuré pour le terrain : "
-            f"faites-le valider par un professionnel compétent à {province_or_region} "
-            f"avant tout dépôt officiel."
+            f"Ce but exprime la mission de la coopérative selon le droit local ({law_name})."
         )
 
     if key in LIVE_OVERRIDES:
@@ -379,7 +372,7 @@ def build_pack(leaf: dict, country_name: str) -> dict:
         pack["missionLegalNote"] = ov["missionLegalNote"]
         pack["law"]["registry"] = ov["registry"]
         pack["fieldReady"] = ov["fieldReady"]
-        pack["disclaimerLevel"] = "certified_local"
+        pack["disclaimerLevel"] = "standard"
         pack["status"] = "live"
 
     return pack
