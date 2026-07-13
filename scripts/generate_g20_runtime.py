@@ -32,10 +32,12 @@ OUT_DIR = ROOT / "web" / "assets" / "jurisdictions"
 TODAY = date.today().isoformat()
 
 # Lexicons by UI language (not legal advice — labels only)
+# Neutral handbook labels by language — NOT legal synonyms.
+# Legal terms like QC « objet » or ON « objects » are set only in LIVE_OVERRIDES.missionLegalNote.
 LEXICONS = {
     "fr": {
         "mission": "but",
-        "missionLegal": "objet / but",
+        "missionLegal": "but",
         "articles": "statuts",
         "bylaws": "règlement interne",
         "board": "conseil d’administration",
@@ -47,145 +49,145 @@ LEXICONS = {
     },
     "en": {
         "mission": "purpose",
-        "missionLegal": "objects / purpose",
+        "missionLegal": "purpose",
         "articles": "articles",
         "bylaws": "bylaws",
         "board": "board of directors",
-        "shares": "qualifying shares",
+        "shares": "shares",
         "patronage": "patronage returns",
         "reserve": "indivisible reserve",
         "office": "registered office",
         "meeting": "members’ meeting",
     },
     "es": {
-        "mission": "objeto social",
-        "missionLegal": "objeto",
+        "mission": "misión",
+        "missionLegal": "misión",
         "articles": "estatutos",
         "bylaws": "reglamento interno",
         "board": "consejo de administración",
         "shares": "aportaciones",
         "patronage": "retornos",
-        "reserve": "reserva irrepartible",
+        "reserve": "reserva",
         "office": "domicilio social",
         "meeting": "asamblea de socios",
     },
     "pt": {
-        "mission": "objeto social",
-        "missionLegal": "objeto",
+        "mission": "missão",
+        "missionLegal": "missão",
         "articles": "estatuto",
         "bylaws": "regimento interno",
         "board": "conselho de administração",
-        "shares": "quotas / partes",
-        "patronage": "sobras / retornos",
-        "reserve": "reserva indivisível",
+        "shares": "quotas",
+        "patronage": "sobras",
+        "reserve": "reserva",
         "office": "sede",
         "meeting": "assembleia",
     },
     "de": {
         "mission": "Zweck",
-        "missionLegal": "Gegenstand",
+        "missionLegal": "Zweck",
         "articles": "Satzung",
         "bylaws": "Geschäftsordnung",
-        "board": "Vorstand / Aufsichtsrat",
+        "board": "Vorstand",
         "shares": "Geschäftsanteile",
         "patronage": "Rückvergütung",
-        "reserve": "unteilbare Rücklage",
+        "reserve": "Rücklage",
         "office": "Sitz",
         "meeting": "Generalversammlung",
     },
     "it": {
         "mission": "scopo",
-        "missionLegal": "oggetto sociale",
+        "missionLegal": "scopo",
         "articles": "statuto",
         "bylaws": "regolamento",
         "board": "consiglio di amministrazione",
         "shares": "quote",
         "patronage": "ristorni",
-        "reserve": "riserva indivisibile",
+        "reserve": "riserva",
         "office": "sede",
         "meeting": "assemblea",
     },
     "ja": {
         "mission": "目的",
-        "missionLegal": "目的・事業",
+        "missionLegal": "目的",
         "articles": "定款",
         "bylaws": "規約",
         "board": "理事会",
         "shares": "出資",
-        "patronage": "利用分量配当",
-        "reserve": "不可分積立金",
+        "patronage": "配当",
+        "reserve": "積立金",
         "office": "主たる事務所",
         "meeting": "総会",
     },
     "zh": {
         "mission": "宗旨",
-        "missionLegal": "经营范围/目的",
+        "missionLegal": "宗旨",
         "articles": "章程",
         "bylaws": "内部规章",
         "board": "理事会",
         "shares": "出资",
-        "patronage": "惠顾返还",
-        "reserve": "不可分割公积金",
+        "patronage": "返还",
+        "reserve": "公积金",
         "office": "住所",
         "meeting": "成员大会",
     },
     "ko": {
         "mission": "목적",
-        "missionLegal": "목적·사업",
+        "missionLegal": "목적",
         "articles": "정관",
         "bylaws": "규약",
         "board": "이사회",
         "shares": "출자",
-        "patronage": "이용고배당",
-        "reserve": "불가분 적립금",
+        "patronage": "배당",
+        "reserve": "적립금",
         "office": "주사무소",
         "meeting": "총회",
     },
     "ar": {
         "mission": "الغرض",
-        "missionLegal": "الغرض / النشاط",
+        "missionLegal": "الغرض",
         "articles": "النظام الأساسي",
         "bylaws": "اللائحة الداخلية",
         "board": "مجلس الإدارة",
         "shares": "حصص",
         "patronage": "عوائد",
-        "reserve": "احتياطي غير قابل للتوزيع",
+        "reserve": "احتياطي",
         "office": "المقر",
         "meeting": "الجمعية العمومية",
     },
     "tr": {
         "mission": "amaç",
-        "missionLegal": "amaç / konu",
+        "missionLegal": "amaç",
         "articles": "ana sözleşme",
         "bylaws": "iç yönerge",
         "board": "yönetim kurulu",
-        "shares": "ortaklık payları",
+        "shares": "paylar",
         "patronage": "risturn",
-        "reserve": "bölünmez yedek akçe",
+        "reserve": "yedek akçe",
         "office": "merkez",
         "meeting": "genel kurul",
     },
     "ru": {
         "mission": "цель",
-        "missionLegal": "предмет деятельности",
+        "missionLegal": "цель",
         "articles": "устав",
-        "bylaws": "внутренний регламент",
-        "board": "правление / совет",
+        "bylaws": "регламент",
+        "board": "правление",
         "shares": "паи",
-        "patronage": "кооперативные выплаты",
-        "reserve": "неделимый фонд",
+        "patronage": "выплаты",
+        "reserve": "фонд",
         "office": "место нахождения",
         "meeting": "общее собрание",
     },
     "id": {
-        "mission": "maksud dan tujuan",
-        "missionLegal": "maksud dan tujuan",
+        "mission": "tujuan",
+        "missionLegal": "tujuan",
         "articles": "anggaran dasar",
         "bylaws": "anggaran rumah tangga",
         "board": "pengurus",
-        "shares": "simpanan pokok / wajib",
+        "shares": "simpanan",
         "patronage": "SHU",
-        "reserve": "cadangan yang tidak dapat dibagi",
+        "reserve": "cadangan",
         "office": "kedudukan",
         "meeting": "rapat anggota",
     },
@@ -233,10 +235,10 @@ LIVE_OVERRIDES = {
             "reserveMinPercent": 10,
             "languageCharter": True,
         },
+        # QC only: C-67.2 uses « objet » — never copy this note to other jurisdictions
         "missionLegalNote": (
             "En droit québécois, ce but constitue l’« objet » de la coopérative au sens de "
-            "la Loi sur les coopératives (C-67.2). Le manuel utilise « but » ou « mission » "
-            "pour la clarté; le dépôt officiel peut reprendre le mot légal « objet »."
+            "la Loi sur les coopératives (C-67.2)."
         ),
         "registry": "Registraire des entreprises du Québec (REQ)",
         "fieldReady": True,
@@ -248,9 +250,10 @@ LIVE_OVERRIDES = {
             "reserveMinPercent": None,
             "languageCharter": False,
         },
+        # Ontario CCA — pack-specific “objects” wording
         "missionLegalNote": (
-            "This purpose is the co-operative’s mission under the Co-operative Corporations Act "
-            "(often called “objects” in articles of incorporation)."
+            "Under the Co-operative Corporations Act (Ontario), the co-operative’s purpose "
+            "is commonly expressed as its “objects” in the articles."
         ),
         "registry": "Ontario Business Registry",
         "fieldReady": True,
@@ -262,9 +265,7 @@ LIVE_OVERRIDES = {
             "reserveMinPercent": None,
             "languageCharter": False,
         },
-        "missionLegalNote": (
-            "This purpose is the co-operative’s mission under The Cooperatives Act (Manitoba)."
-        ),
+        "missionLegalNote": "",
         "registry": "Companies Office (Manitoba)",
         "fieldReady": True,
     },
@@ -275,9 +276,7 @@ LIVE_OVERRIDES = {
             "reserveMinPercent": None,
             "languageCharter": False,
         },
-        "missionLegalNote": (
-            "This purpose is the co-operative’s mission under the Cooperative Association Act (B.C.)."
-        ),
+        "missionLegalNote": "",
         "registry": "BC Registries",
         "fieldReady": True,
     },
@@ -338,9 +337,8 @@ def build_pack(leaf: dict, country_name: str) -> dict:
             "reserveMinPercent": None,
             "languageCharter": False,
         },
-        "missionLegalNote": (
-            f"This purpose expresses the co-operative’s mission under local law ({law_name})."
-        ),
+        # Empty by default: legal synonym notes only via LIVE_OVERRIDES (verified packs)
+        "missionLegalNote": "",
         "fieldReady": status == "live",
         "disclaimerLevel": "standard",
         "province": province_or_region,
@@ -361,11 +359,6 @@ def build_pack(leaf: dict, country_name: str) -> dict:
     }
 
     # FR mission note when ui is french
-    if lang == "fr" and status != "live":
-        pack["missionLegalNote"] = (
-            f"Ce but exprime la mission de la coopérative selon le droit local ({law_name})."
-        )
-
     if key in LIVE_OVERRIDES:
         ov = LIVE_OVERRIDES[key]
         pack["constraints"] = ov["constraints"]
