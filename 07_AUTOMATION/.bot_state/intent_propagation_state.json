@@ -1,0 +1,11 @@
+{
+  "core_hash": "cb5a1939fae9d32016846469bae84e69964eb08ac4e78eaf8abea08cd7805716",
+  "jurisdiction_hashes": {
+    "CA/BC": "1fe13cd15bea4b8e9b197931498e9388c4ec37cdb9b7da72c465ed37bb4a6f65",
+    "CA/MB": "8299fe1360c15f4837a0d50aa0ded66f8d0ca27e809ba909d999b8876b6a9ab2",
+    "CA/ON": "9607a868ce14725c90b85163799d26d6999b24082e67bfdec1f9ac560a0400e8",
+    "CA/QC": "5a33f72ab83efb51b1b1d638a82871192e412460c3e274254baebc09e2b52183"
+  },
+  "last_run": "2026-07-13",
+  "last_actions": []
+}
