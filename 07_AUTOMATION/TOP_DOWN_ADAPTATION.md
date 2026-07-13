@@ -59,15 +59,21 @@ When generating RFCs, shared footer (`bot_utils.generate_rfc`) reminds:
 
 > Core principles remain the source. Propose **local expression** changes, not silent Core rewrites. After a local improvement, scan siblings for the same **intent** (adapted wording).
 
-## Generator (web)
+## Governance compiler (web)
 
-All jurisdictions share one handbook engine (`web/assets/coop-generator.js`):
+Pipeline (see `web/assets/compiler/`):
 
-- Same structure (identity → mission/but → statutes → field manual → hierarchy)  
-- Same Core safeguards  
-- Jurisdiction-specific law name, registry, language, solidarity rules  
+```
+Survey → Governance IR → Jurisdiction pack → Editorial → Presentation blocks → ODT/HTML/MD
+```
 
-Optional packs: `web/assets/jurisdictions/<key>.json`.
+- **IR** is jurisdiction-independent (concepts + intent IDs).  
+- **Jurisdiction packs** translate IR into local legal expression (never rewrite Core philosophy).  
+- **Editorial** improves readability only.  
+- **Render** has no business logic.  
+- UI shell: `web/assets/coop-generator.js` (collect + geo only).
+
+Optional geo packs: `web/assets/jurisdictions/<key>.json`.
 
 ## When you change one jurisdiction (checklist)
 
