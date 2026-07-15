@@ -71,6 +71,34 @@ def main() -> int:
         if "constraints" not in pack:
             errors.append(f"{key}: missing constraints object")
 
+        # Mutua survey: every pack must ship local place examples (auto from generate_g20_runtime)
+        ex = pack.get("examples")
+        if not isinstance(ex, dict) or not (ex.get("cities") or ex.get("name")):
+            errors.append(f"{key}: missing examples.cities/name (run generate_g20_runtime.py)")
+        else:
+            # Cross-bleed guard: Ontario-only place names outside Canada
+            blob = " ".join(
+                str(ex.get(k) or "")
+                for k in ("cities", "name", "activity")
+            ) + " " + " ".join(str(r) for r in (ex.get("regions") or []))
+            path = str(pack.get("path") or key)
+            is_ca = path.upper().startswith("CA") or key in ("on", "qc", "mb", "bc", "ab", "sk", "fed", "ca-fed")
+            if not is_ca and (
+                "Thunder Bay" in blob
+                or "Northern Ontario" in blob
+                or "Greater Toronto Area" in blob
+            ):
+                errors.append(f"{key}: Ontario place examples leaked into pack.examples")
+            # Australia states must not show Canadian cities
+            if path.upper().startswith("AU/") and (
+                "Toronto" in blob or "Montréal" in blob or "Montreal" in blob or "Winnipeg" in blob
+            ):
+                errors.append(f"{key}: non-Australian city in examples")
+
+        # Types catalogue required
+        if not types:
+            errors.append(f"{key}: empty types catalogue")
+
     if errors:
         print(f"[FAIL] pack isolation: {len(errors)} issue(s)")
         for e in errors:

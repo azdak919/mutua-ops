@@ -383,6 +383,256 @@ TYPES_AU = [
 TYPES_GENERIC_EN = list(TYPES_CA_EN)  # 5 common international forms
 
 
+# ---------------------------------------------------------------------------
+# Place examples (cities / regions / sample co-op name) — fully automatic.
+# Source of truth for Mutua placeholders; UI must not hardcode Ontario on AU.
+# Leaf.examples in G20_REGISTRY wins when present.
+# ---------------------------------------------------------------------------
+PLACE_CATALOG: dict[str, dict] = {
+    "ar": {
+        "cities": ["Buenos Aires", "Córdoba", "Rosario", "Mendoza"],
+        "regions": ["Buenos Aires", "Córdoba", "Santa Fe", "Mendoza", "CABA"],
+        "activity": {
+            "es": "producción de alimentos y venta local",
+            "en": "local food production and sales",
+        },
+        "name_tpl": {"es": "Cooperativa de Trabajo {place}", "en": "{place} Worker Co-op"},
+    },
+    "au": {
+        "cities": ["Sydney", "Melbourne", "Brisbane", "Perth"],
+        "regions": ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"],
+        "activity": {"en": "local food and community services"},
+        "name_tpl": {"en": "{place} Worker Co-op"},
+        "sub": {
+            "nsw": {"cities": ["Sydney", "Newcastle", "Wollongong"], "regions": ["Greater Sydney", "Hunter", "Illawarra", "Northern Rivers"]},
+            "vic": {"cities": ["Melbourne", "Geelong", "Ballarat"], "regions": ["Greater Melbourne", "Barwon", "Gippsland", "Hume"]},
+            "qld": {"cities": ["Brisbane", "Cairns", "Townsville"], "regions": ["South East Queensland", "Far North Queensland", "Central Queensland"]},
+            "wa": {"cities": ["Perth", "Fremantle", "Bunbury"], "regions": ["Perth metro", "South West", "Pilbara", "Kimberley"]},
+            "sa": {"cities": ["Adelaide", "Mount Gambier", "Whyalla"], "regions": ["Adelaide metro", "Barossa", "Eyre Peninsula"]},
+            "tas": {"cities": ["Hobart", "Launceston", "Devonport"], "regions": ["Hobart area", "Northern Tasmania", "North West"]},
+            "act": {"cities": ["Canberra", "Belconnen", "Tuggeranong"], "regions": ["Canberra Central", "Belconnen", "Woden", "Gungahlin"]},
+            "nt": {"cities": ["Darwin", "Alice Springs", "Katherine"], "regions": ["Greater Darwin", "Alice Springs region", "Katherine region", "Barkly", "East Arnhem"]},
+        },
+    },
+    "br": {
+        "cities": ["São Paulo", "Porto Alegre", "Recife", "Belo Horizonte"],
+        "regions": ["SP", "RS", "MG", "BA", "PR", "RJ"],
+        "activity": {"pt": "agricultura familiar e comercialização", "en": "family farming and marketing"},
+        "name_tpl": {"pt": "Cooperativa Trabalho {place}", "en": "{place} Worker Co-op"},
+    },
+    "ca": {
+        "cities": ["Montréal", "Toronto", "Winnipeg", "Vancouver"],
+        "regions": [],
+        "activity": {
+            "fr": "culture maraîchère et vente locale",
+            "en": "local food production and sales",
+        },
+        "name_tpl": {"fr": "Coop {place}", "en": "{place} Worker Co-op"},
+        "sub": {
+            "qc": {"cities": ["Montréal", "Rimouski", "Gatineau", "Québec"], "regions": []},
+            "on": {
+                "cities": ["Toronto", "Thunder Bay", "Ottawa", "London"],
+                "regions": [
+                    "Northern Ontario",
+                    "Eastern Ontario",
+                    "Southwestern Ontario",
+                    "Central Ontario",
+                    "Greater Toronto Area",
+                ],
+            },
+            "mb": {"cities": ["Winnipeg", "Brandon", "Thompson"], "regions": ["Winnipeg Capital", "Southern Manitoba", "Northern Manitoba"]},
+            "bc": {"cities": ["Vancouver", "Victoria", "Prince George"], "regions": ["Lower Mainland", "Vancouver Island", "Interior", "Northern BC"]},
+            "ab": {"cities": ["Calgary", "Edmonton", "Lethbridge"], "regions": ["Calgary metro", "Edmonton metro", "Southern Alberta"]},
+            "sk": {"cities": ["Saskatoon", "Regina", "Prince Albert"], "regions": ["Saskatoon region", "Regina region", "Northern Saskatchewan"]},
+        },
+    },
+    "de": {
+        "cities": ["Berlin", "München", "Hamburg", "Köln"],
+        "regions": ["Bayern", "NRW", "Berlin", "Sachsen", "Baden-Württemberg"],
+        "activity": {"de": "Wohnraum und Nachbarschaftsdienste", "en": "housing and neighbourhood services"},
+        "name_tpl": {"de": "Wohnungsgenossenschaft {place}", "en": "{place} Co-op"},
+    },
+    "es": {
+        "cities": ["Madrid", "Barcelona", "Valencia", "Sevilla"],
+        "regions": ["Cataluña", "Andalucía", "Madrid", "País Vasco"],
+        "activity": {"es": "servicios locales y comercio justo", "en": "local services and fair trade"},
+        "name_tpl": {"es": "Cooperativa de Trabajo {place}", "en": "{place} Worker Co-op"},
+    },
+    "fr": {
+        "cities": ["Lyon", "Nantes", "Toulouse", "Lille"],
+        "regions": ["Auvergne-Rhône-Alpes", "Bretagne", "Île-de-France", "Occitanie"],
+        "activity": {"fr": "menuiserie et rénovation locale", "en": "local crafts and renovation"},
+        "name_tpl": {"fr": "SCOP {place}", "en": "{place} SCOP"},
+    },
+    "gb": {
+        "cities": ["Manchester", "Glasgow", "Cardiff", "Birmingham"],
+        "regions": ["England", "Scotland", "Wales"],
+        "activity": {"en": "community food and retail"},
+        "name_tpl": {"en": "{place} Worker Co-operative"},
+        "sub": {
+            "ews": {"cities": ["Manchester", "Leeds", "Bristol"], "regions": ["North West", "Yorkshire", "South West"]},
+            "sct": {"cities": ["Glasgow", "Edinburgh", "Aberdeen"], "regions": ["Central Belt", "Highlands", "Aberdeenshire"]},
+        },
+    },
+    "jp": {
+        "cities": ["東京", "大阪", "札幌", "福岡"],
+        "regions": ["東京都", "大阪府", "北海道", "福岡県"],
+        "activity": {"en": "local food and services", "ja": "地域の食品とサービス"},
+        "name_tpl": {"en": "{place} Co-op", "ja": "{place}協同組合"},
+    },
+    "it": {
+        "cities": ["Milano", "Bologna", "Napoli", "Torino"],
+        "regions": ["Lombardia", "Emilia-Romagna", "Lazio", "Sicilia"],
+        "activity": {"it": "servizi di quartiere e commercio locale", "en": "neighbourhood services and local trade"},
+        "name_tpl": {"it": "Cooperativa di Lavoro {place}", "en": "{place} Worker Co-op"},
+    },
+    "mx": {
+        "cities": ["CDMX", "Guadalajara", "Monterrey", "Oaxaca"],
+        "regions": ["CDMX", "Jalisco", "Nuevo León", "Oaxaca"],
+        "activity": {"es": "comercio local y servicios", "en": "local trade and services"},
+        "name_tpl": {"es": "Cooperativa de Trabajo {place}", "en": "{place} Worker Co-op"},
+    },
+    "us": {
+        "cities": ["Brooklyn", "Oakland", "Austin", "Chicago"],
+        "regions": ["New York", "California", "Texas", "Illinois"],
+        "activity": {"en": "urban farming and local sales"},
+        "name_tpl": {"en": "{place} Worker Cooperative"},
+        "sub": {
+            "ny": {"cities": ["Brooklyn", "Buffalo", "Albany"], "regions": ["New York City", "Hudson Valley", "Western New York"]},
+            "ca": {"cities": ["Oakland", "Los Angeles", "Fresno"], "regions": ["Bay Area", "Southern California", "Central Valley"]},
+        },
+    },
+    "in": {
+        "cities": ["Mumbai", "Pune", "Bengaluru", "Ahmedabad"],
+        "regions": ["Maharashtra", "Karnataka", "Gujarat", "Tamil Nadu"],
+        "activity": {"en": "producer marketing and local services"},
+        "name_tpl": {"en": "{place} Co-operative"},
+    },
+    "cn": {
+        "cities": ["上海", "成都", "广州", "杭州"],
+        "regions": ["上海", "四川", "广东", "浙江"],
+        "activity": {"en": "local services and trade"},
+        "name_tpl": {"en": "{place} Co-op"},
+    },
+    "za": {
+        "cities": ["Cape Town", "Johannesburg", "Durban", "Pretoria"],
+        "regions": ["Western Cape", "Gauteng", "KwaZulu-Natal", "Eastern Cape"],
+        "activity": {"en": "local food and community services"},
+        "name_tpl": {"en": "{place} Co-operative"},
+    },
+    "kr": {
+        "cities": ["서울", "부산", "대구", "인천"],
+        "regions": ["서울", "부산", "경기도", "제주"],
+        "activity": {"en": "local services and trade"},
+        "name_tpl": {"en": "{place} Co-op"},
+    },
+    "tr": {
+        "cities": ["İstanbul", "Ankara", "İzmir", "Bursa"],
+        "regions": ["Marmara", "İç Anadolu", "Ege", "Akdeniz"],
+        "activity": {"en": "local production and sales", "tr": "yerel üretim ve satış"},
+        "name_tpl": {"en": "{place} Kooperatifi", "tr": "{place} Kooperatifi"},
+    },
+    "ru": {
+        "cities": ["Москва", "Санкт-Петербург", "Казань", "Новосибирск"],
+        "regions": ["Москва", "Санкт-Петербург", "Татарстан", "Новосибирская область"],
+        "activity": {"en": "local services", "ru": "местные услуги"},
+        "name_tpl": {"en": "{place} Co-op", "ru": "Кооператив {place}"},
+    },
+    "sa": {
+        "cities": ["Riyadh", "Jeddah", "Dammam", "Medina"],
+        "regions": ["Riyadh", "Makkah", "Eastern Province", "Madinah"],
+        "activity": {"en": "local services and trade"},
+        "name_tpl": {"en": "{place} Co-operative"},
+    },
+    "id": {
+        "cities": ["Jakarta", "Surabaya", "Bandung", "Medan"],
+        "regions": ["DKI Jakarta", "Jawa Timur", "Jawa Barat", "Sumatera Utara"],
+        "activity": {"en": "local food and services", "id": "pangan dan layanan lokal"},
+        "name_tpl": {"en": "{place} Cooperative", "id": "Koperasi {place}"},
+    },
+}
+
+
+def _pick_lang_map(d: dict, lang: str) -> str:
+    if not isinstance(d, dict):
+        return str(d or "")
+    if lang in d:
+        return d[lang]
+    if "en" in d:
+        return d["en"]
+    return next(iter(d.values()), "")
+
+
+def build_place_examples(
+    key: str,
+    path: str,
+    country_name: str,
+    leaf: dict,
+    lang: str,
+    cc: str,
+) -> dict:
+    """
+    Auto place-holders for Mutua survey fields.
+    Priority: leaf.examples (registry) → PLACE_CATALOG sub/country → safe local fallback.
+    Never invents foreign places (e.g. Toronto under Australia).
+    """
+    if isinstance(leaf.get("examples"), dict) and leaf["examples"]:
+        return dict(leaf["examples"])
+
+    place = (leaf.get("name") or path.split("/")[-1] or key).strip()
+    # African Union coordination — no city catalogue (not a state)
+    if path.upper() == "AU" and (
+        "african" in place.lower()
+        or "africaine" in place.lower()
+        or "african" in (country_name or "").lower()
+    ):
+        return {
+            "cities": "Member state capital (e.g. Pretoria, Nairobi)…",
+            "regions": ["Member states keep national co-op law"],
+            "name": "Pan-African Co-op Network",
+            "activity": "coordination and knowledge sharing (not a national registry form)",
+        }
+
+    cat = PLACE_CATALOG.get(cc or "") if cc else None
+    cities: list[str] = []
+    regions: list[str] = []
+    if cat:
+        sub_key = ""
+        parts = path.split("/")
+        if len(parts) >= 2:
+            sub_key = parts[1].lower()
+        # also accept key suffix au-nt → nt
+        if not sub_key and "-" in key:
+            sub_key = key.split("-", 1)[1].lower()
+        sub = (cat.get("sub") or {}).get(sub_key) if sub_key else None
+        if sub:
+            cities = list(sub.get("cities") or [])
+            regions = list(sub.get("regions") or [])
+        else:
+            cities = list(cat.get("cities") or [])
+            regions = list(cat.get("regions") or [])
+        activity = _pick_lang_map(cat.get("activity") or {}, lang)
+        tpl = _pick_lang_map(cat.get("name_tpl") or {}, lang) or "{place} Co-op"
+        short_place = place.split("(")[0].strip()
+        # Prefer capital/first city for sample name (full name, not first word only)
+        name_seed = cities[0] if cities else short_place
+        name = tpl.replace("{place}", name_seed)
+    else:
+        # Unknown country: stay local to the leaf name only
+        cities = [place]
+        regions = [place]
+        activity = "local services"
+        name = f"{place} Co-op"
+
+    cities_s = ", ".join(cities[:3]) + ("…" if cities else "")
+    return {
+        "cities": cities_s,
+        "regions": regions,
+        "name": name,
+        "activity": activity,
+    }
+
+
 def resolve_coop_types(key: str, path: str, lang: str, leaf: dict) -> list:
     """Local law catalogue first; leaf.coop_types overrides; never force QC triad."""
     if isinstance(leaf.get("coop_types"), list) and leaf["coop_types"]:
@@ -562,7 +812,8 @@ def build_pack(leaf: dict, country_name: str) -> dict:
         "regionLabelEn": "Region",
         # Local catalogue — number and wording vary by jurisdiction (not always 3)
         "types": coop_types,
-        "examples": leaf.get("examples") or None,
+        # Always set: Mutua UI reads pack.examples (bots fill; no hand-edited ON bleed)
+        "examples": build_place_examples(key, path, country_name, leaf, lang, cc),
         "generatorUrl": f"web/generate.html?jur={key}",
         "notes": leaf.get("notes", ""),
         "legal_system": leaf.get("legal_system", "unknown"),
