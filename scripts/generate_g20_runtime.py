@@ -361,6 +361,25 @@ TYPES_US = [
        {"user": True, "worker": False, "support": False}),
 ]
 
+# Australia — Co-operatives National Law (CNL) framing (not CA/ON catalogue copy)
+TYPES_AU = [
+    _t("worker", "worker", "Worker co-operative",
+       "Members work in the co-op (CNL distributing form)",
+       {"user": False, "worker": True, "support": False}),
+    _t("consumer", "consumer", "Consumer co-operative",
+       "Members use goods or services (CNL)",
+       {"user": True, "worker": False, "support": False}),
+    _t("producer", "producer", "Producer / marketing co-operative",
+       "Members jointly market or process produce (CNL)",
+       {"user": True, "worker": False, "support": False}),
+    _t("housing", "housing", "Housing co-operative",
+       "Members occupy or manage housing (CNL)",
+       {"user": True, "worker": False, "support": False}),
+    _t("non_distributing", "multi_stakeholder", "Non-distributing co-operative",
+       "Community / mutual purpose — surplus not distributed to members (CNL)",
+       {"user": True, "worker": True, "support": False}),
+]
+
 TYPES_GENERIC_EN = list(TYPES_CA_EN)  # 5 common international forms
 
 
@@ -373,6 +392,12 @@ def resolve_coop_types(key: str, path: str, lang: str, leaf: dict) -> list:
     if key in ("on", "mb", "bc", "ab", "sk", "fed", "ca-fed"):
         return [dict(t) for t in TYPES_CA_EN]
     country = path.split("/")[0].upper()
+    # African Union coordination leaf (path "AU" alone) — not Australia CNL
+    _nm = (leaf.get("name") or "").lower()
+    if path.upper() == "AU" and ("african" in _nm or "africaine" in _nm):
+        return [dict(t) for t in TYPES_GENERIC_EN]
+    if country == "AU" or key.startswith("au-"):
+        return [dict(t) for t in TYPES_AU]
     if country == "FR" or key == "fr":
         return [dict(t) for t in TYPES_FR]
     if country == "DE" or key == "de":
@@ -487,12 +512,20 @@ def build_pack(leaf: dict, country_name: str) -> dict:
     coop_types = resolve_coop_types(key, path, lang, leaf)
     type_labels = type_labels_from_options(coop_types, lang)
 
-    # country codes for OSM
+    # country codes for OSM / flags (ISO 3166-1)
     cc = path.split("/")[0].lower()
-    if cc == "gb":
-        cc = "gb"
     if cc == "uk":
         cc = "gb"
+    # African Union coordination (path "AU" alone) is not Australia (ISO au).
+    # Names may be EN “African Union” or FR “Union africaine”.
+    _blob = f"{leaf.get('name') or ''} {country_name or ''}".lower()
+    if path.upper() == "AU" and (
+        "african" in _blob or "africaine" in _blob or "union africaine" in _blob
+    ):
+        cc = ""
+    # Australia states/territories: path AU/NSW → ISO au
+    elif path.upper().startswith("AU/") and cc == "au":
+        cc = "au"
 
     pack = {
         "key": key,
@@ -529,6 +562,7 @@ def build_pack(leaf: dict, country_name: str) -> dict:
         "regionLabelEn": "Region",
         # Local catalogue — number and wording vary by jurisdiction (not always 3)
         "types": coop_types,
+        "examples": leaf.get("examples") or None,
         "generatorUrl": f"web/generate.html?jur={key}",
         "notes": leaf.get("notes", ""),
         "legal_system": leaf.get("legal_system", "unknown"),
