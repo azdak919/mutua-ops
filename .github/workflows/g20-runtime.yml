@@ -4,6 +4,12 @@ name: G20 Runtime Sync
 on:
   schedule:
     - cron: "0 2 * * 1"  # Monday 02:00 UTC
+  push:
+    paths:
+      - "03_JURISDICTIONS/G20_REGISTRY.json"
+      - "scripts/generate_g20_runtime.py"
+      - "scripts/scaffold_g20_jurisdictions.py"
+      - "scripts/check_pack_isolation.py"
   workflow_dispatch:
     inputs:
       promote_planned:
