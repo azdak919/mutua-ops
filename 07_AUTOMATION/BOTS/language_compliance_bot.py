@@ -1,6 +1,6 @@
 """
 language_compliance_bot.py — Monitors language law changes for every
-jurisdiction that has a LANGUAGE_COMPLIANCE_BOT.md file under 03_JURISDICTIONS/.
+jurisdiction that has a LANGUAGE_COMPLIANCE_BOT.md file under MUTUA_JURISDICTIONS_ROOT/.
 
 Also supports an org_size threshold review: when invoked with --org-size N,
 it checks all jurisdictions' francisation/threshold obligations and creates

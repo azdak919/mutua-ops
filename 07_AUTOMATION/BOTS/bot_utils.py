@@ -291,7 +291,7 @@ def generate_rfc(
     Destination logic:
     - If *rfc_dir* is explicitly provided, write there.
     - Otherwise write to the jurisdiction-local RFC folder
-      (03_JURISDICTIONS/<jurisdiction>/RFC/), keeping jurisdiction RFCs
+      (MUTUA_JURISDICTIONS_ROOT/<jurisdiction>/RFC/), keeping jurisdiction RFCs
       separate from main-project RFCs in 04_RFC/.
     """
     today = date.today().isoformat()
@@ -305,7 +305,7 @@ def generate_rfc(
         # Safeguard: a jurisdiction string without '/' (e.g. 'MAIN') is not a valid
         # jurisdiction path. Callers generating main-project RFCs must pass rfc_dir
         # explicitly (rfc_dir=RFC_DIR).  Fall back to RFC_DIR rather than creating a
-        # bogus directory under 03_JURISDICTIONS/.
+        # bogus directory under MUTUA_JURISDICTIONS_ROOT/.
         target_dir = RFC_DIR
 
     target_dir.mkdir(parents=True, exist_ok=True)

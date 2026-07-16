@@ -1,6 +1,6 @@
 """
 concordance_bot.py — Monitors cooperative/corporate law changes for every
-jurisdiction that has a CONCORDANCE_BOT.md file under 03_JURISDICTIONS/.
+jurisdiction that has a CONCORDANCE_BOT.md file under MUTUA_JURISDICTIONS_ROOT/.
 
 Usage:
     python concordance_bot.py
