@@ -4,6 +4,8 @@ Maintenance factory: bots, scripts, GitHub Actions, and pack generation.
 
 **GitHub owner:** `azdak919`
 
+**Dashboard :** [Mutua Forge](https://azdak919.github.io/mutua/forge.html)
+
 ## Multi-repo roots (required)
 
 | Variable | Points to |
@@ -28,8 +30,14 @@ python3 scripts/build_global_registry_and_packs.py
 python3 scripts/test_registry_packs.py
 ```
 
-Output: Registry catalogue + one versioned pack per leaf. **Every non-SX Registry entry is usable in Studio** (grade = depth, not access). No regional-club filter.
-ue + one versioned pack per leaf. **No** monolithic `runtime-packs.json`.
+Output: Registry catalogue + one versioned pack per leaf. **Every non-SX Registry entry is usable in Studio** (grade = depth, not access). No regional-club filter and no monolithic `runtime-packs.json`.
+
+Safe UI projections (no secret values, unknown remote states remain unknown):
+
+```bash
+python3 scripts/build_ui_projections.py
+python3 scripts/test_ui_projections.py
+```
 
 ## Ecosystem
 
@@ -56,3 +64,5 @@ export MUTUA_STUDIO_ROOT=../mutua-studio MUTUA_SPEC_ROOT=../mutua-spec
 python3 scripts/governance/run_governance_checks.py
 node scripts/governance/run_resilience_node.mjs
 ```
+
+Ops possède les bots, workflows et générateurs; il ne possède aucune vérité juridique. Responsabilité et contact : owner `azdak919`, revue dans [CONTRIBUTING.md](./CONTRIBUTING.md).
