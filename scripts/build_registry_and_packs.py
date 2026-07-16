@@ -22,7 +22,7 @@ STUDIO = Path(os.environ.get("MUTUA_STUDIO_ROOT", OPS.parent / "mutua-studio")).
 SPEC = Path(os.environ.get("MUTUA_SPEC_ROOT", OPS.parent / "mutua-spec")).resolve()
 
 G20 = JUR / "G20_REGISTRY.json"
-RUNTIME_IN = STUDIO / "web" / "assets" / "jurisdictions" / "runtime-packs.json"
+RUNTIME_IN = STUDIO / "web" / "assets" / "jurisdictions" / ".runtime-packs.ephemeral.json"
 OUT_REG_CANON = JUR / "registry" / "registry.json"
 OUT_PUBLIC = STUDIO / "public"
 OUT_REG_PUBLIC = OUT_PUBLIC / "registry" / "index.json"
@@ -203,13 +203,15 @@ def main() -> int:
                 "fieldReady": grade in ("S2", "S3"),
                 "disclaimerLevel": "standard" if grade in ("S2", "S3") else "draft",
                 "hierarchy": pack_src.get("hierarchy") or "local_law_first_then_core",
-                "license": {
-                    "id": "COSL-1.0",
-                    "status": "Draft",
-                    "notice": "Based on Mutua — Licensed under COSL-1.0 — Charles Tison",
-                    "text_url": "https://github.com/azdak919/mutua/blob/main/LICENSE.md",
-                    "matrix_url": "https://github.com/azdak919/mutua/blob/main/LICENSING.md",
+                "licenses": {
+                    "jurisdictionKnowledge": "CC-BY-SA-4.0",
+                    "templates": "CC-BY-4.0",
+                    "schemas": "Apache-2.0",
+                    "software": "MPL-2.0",
+                    "thirdPartyMaterials": "SEE-THIRD-PARTY-NOTICES",
                 },
+                "attribution": "Based on Mutua — see https://github.com/azdak919/mutua/blob/main/LICENSING.md",
+                "matrix_url": "https://github.com/azdak919/mutua/blob/main/LICENSING.md",
                 "publication": {
                     "visible_in_atlas": grade != "SX",
                     "visible_in_studio": grade != "SX",
@@ -381,6 +383,13 @@ def main() -> int:
     print(f"[registry] jurisdictions={len(jurisdictions)} packs_written={packs_written}")
     print(f"[registry] wrote {OUT_REG_CANON}")
     print(f"[registry] wrote {OUT_REG_PUBLIC}")
+    # Remove any monolith / ephemeral pack dump — Studio uses registry + per-leaf packs only
+    for mono_name in ("runtime-packs.json", ".runtime-packs.ephemeral.json"):
+        mono = OUT_ASSETS / mono_name
+        if mono.exists():
+            mono.unlink()
+            print(f"[packs] removed {mono_name}")
+
     print(f"[packs] dir {OUT_PACKS}")
     return 0
 
