@@ -1,5 +1,5 @@
 """
-repo_health_bot.py — Repository structural health checker for COOP-OS.
+repo_health_bot.py — Repository structural health checker for Mutua.
 
 Inspired by copyleft (GPL v2 spirit) link-checking and linting tools,
 this bot scans the repository for structural and consistency issues and
@@ -126,7 +126,7 @@ def run() -> None:
             "(2) required files in each jurisdiction folder, "
             "(3) RFC template availability. "
             "These checks are inspired by copyleft link-checking tools (GPL v2 spirit) "
-            "and adapted for the COOP-OS governance framework."
+            "and adapted for the Mutua governance framework."
         ),
         extra_fields={
             "Detailed Issue List": issue_list,

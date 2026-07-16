@@ -2,7 +2,7 @@
 """
 bootstrap_jurisdiction.py
 
-Token-efficient scaffolding tool for adding a new COOP-OS jurisdiction.
+Token-efficient scaffolding tool for adding a new Mutua jurisdiction.
 
 Usage (minimal LLM context):
     python scripts/bootstrap_jurisdiction.py \
@@ -63,7 +63,7 @@ def fetch_law_snippet(url: str, max_chars: int = 8000) -> str:
     """Fetch and clean a small, useful snippet of the law page.
     Keeps token usage low for follow-up LLM calls.
     """
-    headers = {"User-Agent": "COOP-OS-bootstrap/1.0 (https://github.com/azdak919/coop-os-draft)"}
+    headers = {"User-Agent": "Mutua-bootstrap/1.0 (https://github.com/azdak919/mutua)"}
     try:
         resp = requests.get(url, headers=headers, timeout=15)
         resp.raise_for_status()
@@ -91,7 +91,7 @@ def create_blueprint(jur_path: Path, args):
         "province": args.province or None,
         "legal_system": args.legal_system,
         "cooperative_type": args.cooperative_type or "co-operative",
-        "maintained_by": "COOP-OS Automation + [Your Name]",
+        "maintained_by": "Mutua Automation + [Your Name]",
         "latest_release": None,
         "monitored_laws": [
             {
@@ -111,7 +111,7 @@ def create_blueprint(jur_path: Path, args):
         ],
         "web_generator": {
             "enabled": True,
-            "generator_file": f"web/generate-coop-charter-{args.jurisdiction.split('/')[-1].lower()}.html",
+            "generator_file": f"web/generate-mutua-charter-{args.jurisdiction.split('/')[-1].lower()}.html",
             "language": args.primary_language
         }
     }
@@ -127,7 +127,7 @@ def create_stubs(jur_path: Path, args):
     lower_code = jur_code.lower()
 
     files = {
-        "CONCORDANCE.md": f"""# Concordance COOP-OS ↔ {args.law_name}
+        "CONCORDANCE.md": f"""# Concordance Mutua ↔ {args.law_name}
 
 **Jurisdiction:** {args.name}
 **Law:** {args.law_name} ({args.law_citation or 'see source'})
@@ -137,7 +137,7 @@ def create_stubs(jur_path: Path, args):
 
 ## 1. Roles
 
-| COOP-OS Role     | Local Equivalent          | Notes |
+| Mutua Role     | Local Equivalent          | Notes |
 |------------------|---------------------------|-------|
 | Lead Maintainer  | [President / Chair]       |       |
 | Domain Maintainer| [Director]                |       |
@@ -145,7 +145,7 @@ def create_stubs(jur_path: Path, args):
 
 ## 2. Key Processes (72h cooling-off, etc.)
 
-(Adapt from ON or QC example. Most COOP-OS processes have no direct legal equivalent and live in the by-laws.)
+(Adapt from ON or QC example. Most Mutua processes have no direct legal equivalent and live in the by-laws.)
 
 ## 3. Member Categories
 
@@ -160,7 +160,7 @@ def create_stubs(jur_path: Path, args):
 1. The Act
 2. Articles of Incorporation
 3. By-laws
-4. COOP-OS Core (internal)
+4. Mutua Core (internal)
 
 *Human-readable counterpart to CONCORDANCE_BOT.md*
 """,
@@ -218,9 +218,9 @@ Copy structure from ON/REGLEMENT_REGIE_INTERNE.md and adapt.
 ...
 """,
 
-        f"REF/AI_PROMPT.md": f"""# AI Prompt for {args.name} Co-op Adopters (COOP-OS)
+        f"REF/AI_PROMPT.md": f"""# AI Prompt for {args.name} Co-op Adopters (Mutua)
 
-You are assisting with adopting the COOP-OS framework for a co-operative in {args.name} under {args.law_name}.
+You are assisting with adopting the Mutua framework for a co-operative in {args.name} under {args.law_name}.
 
 Primary language: {args.primary_language}.
 
@@ -229,7 +229,7 @@ Use:
 - 00_CORE documents (English reference)
 - Closest example: 03_JURISDICTIONS/CA/{EXAMPLE_JUR}/ (for common-law style)
 
-Key: Align with the local Act, use CONCORDANCE for mappings, adopt COOP-OS principles in the by-laws.
+Key: Align with the local Act, use CONCORDANCE for mappings, adopt Mutua principles in the by-laws.
 
 When drafting new text for this jurisdiction, prefer small, focused changes and reference only the relevant sections.
 """,
@@ -256,7 +256,7 @@ def create_raw_snippet(jur_path: Path, url: str):
 
 def print_minimal_prompt(args, jur_path: Path):
     prompt = dedent(f"""
-    You are helping add a new COOP-OS jurisdiction: {args.jurisdiction} ({args.name}).
+    You are helping add a new Mutua jurisdiction: {args.jurisdiction} ({args.name}).
 
     RULES FOR LOW TOKEN USAGE:
     - Only read the following small set of files:
@@ -275,7 +275,7 @@ def print_minimal_prompt(args, jur_path: Path):
     2. Improve CONCORDANCE.md with accurate mappings for the {args.law_name}.
     3. Complete a first draft of STATUTS_TYPE.md based on the Ontario example + local Act.
     4. Create a first version of REGLEMENT_REGIE_INTERNE.md.
-    5. If a web generator is needed, propose only the *differences* from the existing generate-coop-charter-on.html instead of a full copy.
+    5. If a web generator is needed, propose only the *differences* from the existing generate-mutua-charter-on.html instead of a full copy.
 
     Law to reference (small extract available in the folder):
     {args.law_url}
@@ -290,7 +290,7 @@ def print_minimal_prompt(args, jur_path: Path):
     print("="*60)
 
 def main():
-    parser = argparse.ArgumentParser(description="Bootstrap a new COOP-OS jurisdiction with token efficiency in mind.")
+    parser = argparse.ArgumentParser(description="Bootstrap a new Mutua jurisdiction with token efficiency in mind.")
     parser.add_argument("--jurisdiction", required=True, help="e.g. CA/AB or CA/BC")
     parser.add_argument("--name", required=True, help="Human name, e.g. 'Alberta, Canada'")
     parser.add_argument("--primary-language", default="en", choices=["en", "fr"])

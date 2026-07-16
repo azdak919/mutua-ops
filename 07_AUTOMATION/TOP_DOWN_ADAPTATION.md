@@ -22,7 +22,7 @@ These IDs are the **source thought**. Jurisdiction modules map **local expressio
 ```
 Local statute / public law          ← ALWAYS WINS in that place
         ↓
-COOP-OS Core intents (alpha)
+Mutua Core intents (alpha)
         ↓
 Jurisdiction module (INTENT_MAP + concordance + language)
         ↓
@@ -97,7 +97,7 @@ Survey → Governance IR → Jurisdiction pack → Editorial → Presentation bl
 - **Jurisdiction packs** translate IR into local legal expression (never rewrite Core philosophy).  
 - **Editorial** improves readability only.  
 - **Render** has no business logic.  
-- UI shell: `web/assets/coop-generator.js` (collect + geo only).
+- UI shell: `web/assets/mutua-generator.js` (collect + geo only).
 
 Optional geo packs: `web/assets/jurisdictions/<key>.json`.
 

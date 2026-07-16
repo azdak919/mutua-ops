@@ -1,6 +1,6 @@
 # 07_AUTOMATION
 
-Maintenance tooling for COOP-OS — automation scripts that monitor law
+Maintenance tooling for Mutua — automation scripts that monitor law
 changes and keep governance documents current. Not part of the governance
 framework itself.
 

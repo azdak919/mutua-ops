@@ -148,7 +148,7 @@ Primary document language for this module: `{lang}`.
 **Status:** Draft scaffold  
 **Jurisdiction:** {path}
 
-> Map COOP-OS Core concepts to **local** co-operative law. Do not copy foreign statute text.
+> Map Mutua Core concepts to **local** co-operative law. Do not copy foreign statute text.
 
 ## Law pointer
 
@@ -231,7 +231,7 @@ Main Core RFCs stay in `04_RFC/`.
         "legal_system": legal,
         "cooperative_type": "co-operative",
         "g20": True,
-        "maintained_by": "COOP-OS scaffold — needs Domain Maintainer",
+        "maintained_by": "Mutua scaffold — needs Domain Maintainer",
         "latest_release": None,
         "monitored_laws": [
             {

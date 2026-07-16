@@ -3,7 +3,7 @@ intent_propagation_bot.py — Bidirectional Core ↔ jurisdiction intent flow.
 
 Purpose
 -------
-When humans improve COOP-OS in one place, bots should understand the *intent*
+When humans improve Mutua in one place, bots should understand the *intent*
 and propose adaptations elsewhere — without creating legal paradoxes.
 
 Directions
@@ -513,7 +513,7 @@ def run(dry_run: bool = False) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="COOP-OS intent propagation bot")
+    parser = argparse.ArgumentParser(description="Mutua intent propagation bot")
     parser.add_argument(
         "--dry-run",
         action="store_true",

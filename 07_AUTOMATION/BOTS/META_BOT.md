@@ -62,5 +62,5 @@ on_issue_detected:
 
 ---
 
-*Global bot configuration for the Cooperative OS meta-bot.
+*Global bot configuration for the Mutua meta-bot.
 Maintained under [COSL-1.0](../../LICENSE.md).*

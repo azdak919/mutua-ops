@@ -78,7 +78,7 @@ def suggest_object_templates(jurisdiction: str) -> list:
         {
             "id": "standard_coop",
             "label": "Standard co-operative enterprise providing goods/services",
-            "text": "To carry on a co-operative enterprise for the purpose of providing [SERVICES] to its members in the field of [ACTIVITY], while bringing together persons having an economic, social or cultural interest, in accordance with co-operative principles and the COOP-OS framework."
+            "text": "To carry on a co-operative enterprise for the purpose of providing [SERVICES] to its members in the field of [ACTIVITY], while bringing together persons having an economic, social or cultural interest, in accordance with co-operative principles and the Mutua framework."
         }
     ]
 
@@ -119,21 +119,21 @@ def print_llm_assist_prompt(jurisdiction: str, law_url: str = None):
     """Prints a minimal low-token prompt the user can feed to an LLM (using our existing PROMPTS workflow)
     to generate richer form_options for this jurisdiction.
     """
-    prompt = f"""You are helping improve the beginner-friendly survey for the {jurisdiction} COOP-OS module.
+    prompt = f"""You are helping improve the beginner-friendly survey for the {jurisdiction} Mutua module.
 
 Use only these small files for context (low token usage):
 - 03_JURISDICTIONS/TEMPLATE/form_options.json
 - 03_JURISDICTIONS/{jurisdiction}/STATUTS_TYPE.md
 - 03_JURISDICTIONS/{jurisdiction}/CONCORDANCE.md
 - 03_JURISDICTIONS/{jurisdiction}/form_options.json (the current scaffold)
-- 00_CORE/MISSION_AND_PRINCIPLES.md (for COOP-OS alignment)
+- 00_CORE/MISSION_AND_PRINCIPLES.md (for Mutua alignment)
 
 Task:
 Improve and expand the form_options.json so the web survey becomes extremely easy for people with zero experience.
 
 Add or refine these sections with good, jurisdiction-appropriate selectable options:
 - member_categories (with legal notes)
-- object_templates (3-5 safe pre-written mission/object phrasings that match the law + COOP-OS)
+- object_templates (3-5 safe pre-written mission/object phrasings that match the law + Mutua)
 - common_activities (10+ common co-op sectors)
 - board_size_suggestions
 - term_length_suggestions
