@@ -1,17 +1,8 @@
 # Mutua Ops (`mutua-ops`)
 
-Maintenance factory: bots, scripts, GitHub Actions, LLM work packages.
+Maintenance factory: bots, scripts, GitHub Actions, and pack generation.
 
-**GitHub owner:** `azdak919` (no organization required).
-
-## History and provenance
-
-Extracted with **`git filter-repo`** from [`azdak919/mutua`](https://github.com/azdak919/mutua)
-(the original repo formerly named `coop-os-draft`, later renamed `mutua`).
-
-- Source tip for extraction: tag `legacy-monorepo-final` on `mutua`
-- Paths: `07_AUTOMATION/`, `scripts/`, `.github/`
-- Full monorepo archive: [`mutua-legacy`](https://github.com/azdak919/mutua-legacy)
+**GitHub owner:** `azdak919`
 
 ## Multi-repo roots (required)
 
@@ -23,36 +14,34 @@ Extracted with **`git filter-repo`** from [`azdak919/mutua`](https://github.com/
 | `MUTUA_STUDIO_ROOT` | `mutua-studio` |
 | `MUTUA_ROOT` | hub `mutua` (optional) |
 
-If unset, bots look for **sibling directories** named exactly as above.  
-**No silent fallback** to a monorepo `03_JURISDICTIONS/` tree.
+If unset, bots look for **sibling directories** named exactly as above.
 
-## Local setup
+## Pack pipeline
 
 ```bash
-# parent folder
-gh repo clone azdak919/mutua-ops
-gh repo clone azdak919/mutua-jurisdictions
-gh repo clone azdak919/mutua-spec
-gh repo clone azdak919/mutua-studio
-cd mutua-ops
+export MUTUA_OPS_ROOT=$PWD
 export MUTUA_JURISDICTIONS_ROOT=../mutua-jurisdictions
-export MUTUA_SPEC_ROOT=../mutua-spec
 export MUTUA_STUDIO_ROOT=../mutua-studio
-python3 07_AUTOMATION/BOTS/repo_health_bot.py --help || true
+export MUTUA_SPEC_ROOT=../mutua-spec
+python3 scripts/build_registry_and_packs.py
+python3 scripts/test_registry_packs.py
 ```
 
-## Authority
+Output: Registry catalogue + one versioned pack per leaf. **No** monolithic `runtime-packs.json`.
 
-- Hygiene: PR or auto-merge allowlist only
-- Legal substance: PR + human review
-- Never auto-merge concordance/templates
+## Ecosystem
 
-See `docs/BOT_GUIDE.md` and `docs/WORK_PACKAGES.md`.
+- Hub + SOUL: https://github.com/azdak919/mutua  
+- Standard: https://github.com/azdak919/mutua-spec  
+- Jurisdictions: https://github.com/azdak919/mutua-jurisdictions  
+- Studio: https://github.com/azdak919/mutua-studio  
 
-## License and reuse
+## License
 
-- **Status file:** [`LICENSE.md`](./LICENSE.md) (no silent relicense)
-- **Historical COSL-1.0 text:** [`LICENSE-COSL-1.0.md`](./LICENSE-COSL-1.0.md)
-- **Matrix (hub):** https://github.com/azdak919/mutua/blob/main/LICENSING.md
+| Content | License |
+|---------|---------|
+| Bots, workflows, scripts, libraries | MPL-2.0 |
+| Interop schemas | Apache-2.0 |
+| Documentation | CC-BY-SA-4.0 |
 
-Ops bots and CI scripts were part of the unified Mutua project. COSL-1.0 Draft remains the published historical license document. Any software-specific relicense requires an explicit human decision recorded on the hub matrix.
+See [`LICENSE.md`](./LICENSE.md) and [LICENSING.md](https://github.com/azdak919/mutua/blob/main/LICENSING.md).

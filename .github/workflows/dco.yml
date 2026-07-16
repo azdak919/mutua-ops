@@ -1,0 +1,35 @@
+name: DCO
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  dco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check Signed-off-by
+        run: |
+          set -e
+          range="${{ github.event.pull_request.base.sha || 'HEAD~1' }}..${{ github.event.pull_request.head.sha || 'HEAD' }}"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            range="${{ github.event.before }}..${{ github.sha }}"
+            if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+              range="HEAD~1..HEAD"
+            fi
+          fi
+          ok=0
+          while IFS= read -r c; do
+            [ -z "$c" ] && continue
+            msg=$(git log -1 --format=%B "$c")
+            if ! echo "$msg" | grep -qE '^Signed-off-by: .+ <.+>$'; then
+              echo "FAIL missing Signed-off-by on $c"
+              echo "$msg"
+              ok=1
+            else
+              echo "OK $c"
+            fi
+          done < <(git rev-list $range 2>/dev/null || git rev-list -1 HEAD)
+          exit $ok

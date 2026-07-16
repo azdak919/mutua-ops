@@ -460,7 +460,7 @@ Provide the verifiable data, analysis, or documented operational experience that
 
 ---
 
-*This proposal is governed by the [Decision Process](../01_GOVERNANCE/DECISION_PROCESS.md) and the [COSL-1.0](../LICENSE.md).*
+*This proposal is governed by the [Decision Process](../01_GOVERNANCE/DECISION_PROCESS.md) and the [Mutua licensing](../LICENSE.md).*
 """
 
 
