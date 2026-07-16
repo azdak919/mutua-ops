@@ -47,3 +47,12 @@ ue + one versioned pack per leaf. **No** monolithic `runtime-packs.json`.
 | Documentation | CC-BY-SA-4.0 |
 
 See [`LICENSE.md`](./LICENSE.md) and [LICENSING.md](https://github.com/azdak919/mutua/blob/main/LICENSING.md).
+
+
+## Governance checks
+
+```bash
+export MUTUA_STUDIO_ROOT=../mutua-studio MUTUA_SPEC_ROOT=../mutua-spec
+python3 scripts/governance/run_governance_checks.py
+node scripts/governance/run_resilience_node.mjs
+```
