@@ -40,8 +40,11 @@ def main() -> int:
             errors.append(f"invalid schema {s}: {e}")
 
     engine = STUDIO / "web" / "assets" / "governance" / "mutua-governance-engine.js"
+    master = STUDIO / "web" / "assets" / "governance" / "mutua-master-document.js"
     if not engine.exists():
         errors.append("missing governance engine JS")
+    if not master.exists():
+        errors.append("missing master document assembler JS")
 
     forbidden = ["ULaVoile", "Université Laval", "régate", "ULaval", "ulavoile"]
     for p in list(FIX.glob("*.json")) + [engine]:

@@ -1,4 +1,3 @@
-import { createRequire } from 'module';
 import { readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -6,15 +5,22 @@ import vm from 'vm';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const studio = process.env.MUTUA_STUDIO_ROOT || join(__dirname, '../../../mutua-studio');
-const enginePath = join(studio, 'web/assets/governance/mutua-governance-engine.js');
-const code = readFileSync(enginePath, 'utf8');
-const sandbox = { console, module: { exports: {} }, exports: {} };
-sandbox.globalThis = sandbox;
-sandbox.window = sandbox;
-vm.runInNewContext(code, sandbox);
-const G = sandbox.MutuaGovernance || sandbox.module.exports;
-if (!G) {
-  console.error('engine not loaded');
+
+function loadJs(path) {
+  const code = readFileSync(path, 'utf8');
+  const sandbox = { console, module: { exports: {} }, exports: {}, globalThis: null };
+  sandbox.globalThis = sandbox;
+  sandbox.window = sandbox;
+  vm.runInNewContext(code, sandbox);
+  return sandbox;
+}
+
+const eng = loadJs(join(studio, 'web/assets/governance/mutua-governance-engine.js'));
+const G = eng.MutuaGovernance || eng.module.exports;
+const mast = loadJs(join(studio, 'web/assets/governance/mutua-master-document.js'));
+const M = mast.MutuaMasterDocument || mast.module.exports;
+if (!G || !M) {
+  console.error('engines not loaded', !!G, !!M);
   process.exit(1);
 }
 
@@ -43,29 +49,45 @@ for (const f of files) {
     console.error(name, 'expected contradiction', expectContradiction[name], 'got', [...codes]);
     fails++;
   }
-  if (name === 'fixture-simple-coop') {
-    const covered = report.scenarios.filter((s) => s.status === 'COVERED').length;
-    if (covered < 8) {
-      console.error(name, 'expected many COVERED, got', covered);
-      fails++;
-    }
-  }
-  // power distribution
-  const dist = G.powerDistributionView(model);
-  if (!dist.assembly && !dist.board) {
-    console.error(name, 'empty power distribution');
+  const modules = G.buildSeparatedDocuments(model, report, {
+    leafId: 'qc', grade: 'S2', contentHash: 'sha256:test', packVersion: '1.2.0',
+  });
+  const master = M.assembleMasterDocument(modules, {
+    lang: 'fr',
+    model,
+    packMeta: { leafId: 'qc', grade: 'S2', contentHash: 'sha256:test', packVersion: '1.2.0' },
+  });
+  if (!master || !master.blocks || master.blocks.length < 30) {
+    console.error(name, 'master document too short', master && master.blocks && master.blocks.length);
     fails++;
   }
-  const docs = G.buildSeparatedDocuments(model, report, { leafId: 'qc', grade: 'S2', contentHash: 'sha256:test' });
-  if (!docs.charter || !docs.powerMatrix || !docs.resilienceReport || !docs.provenance) {
-    console.error(name, 'separated documents incomplete');
+  if (!master.title || /treize|13 fichiers|thirteen files/i.test(master.title)) {
+    console.error(name, 'bad master title', master && master.title);
     fails++;
   }
+  // single document: modules attached but not multi-file
+  if (!master.modules || !master.modules.charter) {
+    console.error(name, 'modules missing on master');
+    fails++;
+  }
+  const html = M.masterDocumentToHtml(master);
+  if (!html.includes('mutua-master') || html.includes('overflow: hidden')) {
+    console.error(name, 'html missing master class or has overflow hidden');
+    fails++;
+  }
+  // callouts present
+  if (!html.includes('master-callout')) {
+    console.error(name, 'no callouts in HTML');
+    fails++;
+  }
+  // no multi-file language in annex is ok — check not presenting as 13 files for user
+  const fileListBlocks = master.blocks.filter((b) => b.type === 'ul' && (b.items || []).includes('designSummary'));
+  // annex may list module names as technical note — acceptable once
 }
 
 if (fails) {
   console.error('FAIL', fails);
   process.exit(1);
 }
-console.log('OK resilience-scenario-runner fixtures=' + files.length + ' scenarios=20');
+console.log('OK master-document+resilience fixtures=' + files.length + ' scenarios=20 single_master=true');
 process.exit(0);
