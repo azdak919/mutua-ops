@@ -47,13 +47,17 @@ except ImportError:
     print("Missing dependencies. Run: pip install requests beautifulsoup4")
     sys.exit(1)
 
-ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE_DIR = ROOT / "03_JURISDICTIONS" / "TEMPLATE"
-JURS_DIR = ROOT / "03_JURISDICTIONS"
+import os
+_OPS = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("MUTUA_JURISDICTIONS_ROOT", _OPS.parent / "mutua-jurisdictions")).resolve()
+if not ROOT.is_dir():
+    raise SystemExit(f"MUTUA_JURISDICTIONS_ROOT missing: {ROOT}")
+TEMPLATE_DIR = ROOT / "TEMPLATE"
+JURS_DIR = ROOT
 EXAMPLE_JUR = "ON"  # Use the smallest recent one as "closest example"
 
 def slug_to_path(slug: str) -> Path:
-    """'CA/AB' or 'FR' or 'US/NY' → under 03_JURISDICTIONS/."""
+    """'CA/AB' or 'FR' or 'US/NY' → under MUTUA_JURISDICTIONS_ROOT/."""
     parts = [p for p in slug.split("/") if p and p not in (".", "..")]
     if not parts:
         raise ValueError(f"Invalid jurisdiction slug: {slug!r}")
@@ -227,7 +231,7 @@ Primary language: {args.primary_language}.
 Use:
 - The files in this folder
 - 00_CORE documents (English reference)
-- Closest example: 03_JURISDICTIONS/CA/{EXAMPLE_JUR}/ (for common-law style)
+- Closest example: CA/{EXAMPLE_JUR}/ (for common-law style)
 
 Key: Align with the local Act, use CONCORDANCE for mappings, adopt Mutua principles in the by-laws.
 
@@ -260,10 +264,10 @@ def print_minimal_prompt(args, jur_path: Path):
 
     RULES FOR LOW TOKEN USAGE:
     - Only read the following small set of files:
-      - 03_JURISDICTIONS/TEMPLATE/README.md
-      - 03_JURISDICTIONS/TEMPLATE/BLUEPRINT.json.template
-      - 03_JURISDICTIONS/CA/{EXAMPLE_JUR}/STATUTS_TYPE.md   (use as closest structural example)
-      - 03_JURISDICTIONS/CA/{EXAMPLE_JUR}/CONCORDANCE.md    (use as mapping style)
+      - TEMPLATE/README.md
+      - TEMPLATE/BLUEPRINT.json.template
+      - CA/{EXAMPLE_JUR}/STATUTS_TYPE.md   (use as closest structural example)
+      - CA/{EXAMPLE_JUR}/CONCORDANCE.md    (use as mapping style)
       - The new jurisdiction folder that was just scaffolded: {jur_path}
       - 00_CORE/MISSION_AND_PRINCIPLES.md (English)
       - 00_CORE/CONSTITUTIONAL_CHARTER.md (English)

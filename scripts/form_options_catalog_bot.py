@@ -41,8 +41,12 @@ import json
 from pathlib import Path
 from datetime import date
 
-ROOT = Path(__file__).resolve().parents[2]
-JUR_BASE = ROOT / "03_JURISDICTIONS"
+import os
+_OPS = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("MUTUA_JURISDICTIONS_ROOT", _OPS.parent / "mutua-jurisdictions")).resolve()
+JUR_BASE = ROOT
+if not JUR_BASE.is_dir():
+    raise SystemExit(f"MUTUA_JURISDICTIONS_ROOT missing: {JUR_BASE}")
 
 def load_text(path: Path) -> str:
     if path.exists():
@@ -122,10 +126,10 @@ def print_llm_assist_prompt(jurisdiction: str, law_url: str = None):
     prompt = f"""You are helping improve the beginner-friendly survey for the {jurisdiction} Mutua module.
 
 Use only these small files for context (low token usage):
-- 03_JURISDICTIONS/TEMPLATE/form_options.json
-- 03_JURISDICTIONS/{jurisdiction}/STATUTS_TYPE.md
-- 03_JURISDICTIONS/{jurisdiction}/CONCORDANCE.md
-- 03_JURISDICTIONS/{jurisdiction}/form_options.json (the current scaffold)
+- TEMPLATE/form_options.json
+- {jurisdiction}/STATUTS_TYPE.md
+- {jurisdiction}/CONCORDANCE.md
+- {jurisdiction}/form_options.json (the current scaffold)
 - 00_CORE/MISSION_AND_PRINCIPLES.md (for Mutua alignment)
 
 Task:

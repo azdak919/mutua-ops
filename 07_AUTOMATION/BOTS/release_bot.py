@@ -256,7 +256,7 @@ def _generate_release_file(
     gov_docs = _list_docs(GOVERNANCE_DIR)
 
     is_french = language.lower() in ("fr", "french", "français")
-    jur_rfc_path = f"03_JURISDICTIONS/{jurisdiction}/RFC"
+    jur_rfc_path = f"{jurisdiction}/RFC"
     content = (
         _render_fr(version_str, scope, version, maintainer, jurisdiction, jur_docs, core_docs, gov_docs, today, jur_rfc_path)
         if is_french
@@ -384,7 +384,7 @@ les RFC et issues associées avant d'appliquer les changements.
 **{version_str} ({today}) — Publication mineure automatisée**
 
 - Incrément de version mineure déclenché par des modifications détectées dans
-  `03_JURISDICTIONS/{jurisdiction}/`.
+  `{jurisdiction}/`.
 - Consulter les RFC dans `{jur_rfc_path}/` et les issues GitHub pour les changements
   spécifiques.
 
@@ -492,7 +492,7 @@ review the associated RFC(s) and GitHub issue(s) before applying changes.
 **{version_str} ({today}) — Bot-generated minor release**
 
 - Minor version bump triggered by changes detected in
-  `03_JURISDICTIONS/{jurisdiction}/`.
+  `{jurisdiction}/`.
 - Review RFC(s) in `{jur_rfc_path}/` and GitHub issue(s) for specific changes.
 
 ---
@@ -530,7 +530,7 @@ def _create_review_issue(
     maintainer: str,
     release_path: Path,
 ) -> None:
-    jur_rfc_path = f"03_JURISDICTIONS/{jurisdiction}/RFC"
+    jur_rfc_path = f"{jurisdiction}/RFC"
     labels = ["release-candidate", f"jurisdiction:{jurisdiction}", "human-review-required"]
     ensure_github_labels(labels)
     create_github_issue(

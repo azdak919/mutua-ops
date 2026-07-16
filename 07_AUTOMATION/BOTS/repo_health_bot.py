@@ -9,7 +9,7 @@ Checks performed:
 1. Broken internal Markdown links — relative [text](path) links that point
    to non-existent files.
 2. Missing required jurisdiction structure — each jurisdiction folder under
-   03_JURISDICTIONS/ must contain its required governance documents and an
+   jurisdictions root /  must contain its required governance documents and an
    RFC/ subdirectory.
 3. RFC template availability — 04_RFC/RFC_TEMPLATE.md must exist.
 
@@ -255,7 +255,7 @@ def check_jurisdiction_structure() -> list[str]:
             if not (ref_dir / required_ref).exists():
                 problems.append(
                     f"Missing `REF/{required_ref}` in jurisdiction folder `{rel_dir}/` "
-                    "(copy `03_JURISDICTIONS/TEMPLATE/BLUEPRINT.json.template` and fill it in)"
+                    "(copy `TEMPLATE/BLUEPRINT.json.template` and fill it in)"
                 )
 
     return problems

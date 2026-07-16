@@ -10,7 +10,7 @@ Pipeline:
   3. Run scaffold for all scaffold leaves
   4. Emit web/assets/jurisdictions/runtime-packs.json  (compiler + generator)
   5. Emit web/assets/jurisdictions/hub-index.json      (homepage)
-  6. Emit 03_JURISDICTIONS/RUNTIME_MANIFEST.json      (bots / CI)
+  6. Emit RUNTIME_MANIFEST.json under jurisdictions root      (bots / CI)
 
 Safe defaults: handbooks for non-live leaves are "field draft" quality —
 structure + Core safeguards + local law *pointer*, not filing-certified text.
@@ -970,13 +970,13 @@ def main() -> int:
         "unattended": {
             "runtime_packs": "web/assets/jurisdictions/runtime-packs.json",
             "hub_index": "web/assets/jurisdictions/hub-index.json",
-            "registry": "03_JURISDICTIONS/G20_REGISTRY.json",
+            "registry": "G20_REGISTRY.json",
             "scaffold": "scripts/scaffold_g20_jurisdictions.py",
             "generate": "scripts/generate_g20_runtime.py",
             "ci": ".github/workflows/g20-runtime.yml",
         },
     }
-    (ROOT / "03_JURISDICTIONS" / "RUNTIME_MANIFEST.json").write_text(
+    (ROOT / "RUNTIME_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
