@@ -37,7 +37,7 @@ def main() -> int:
         bots = {
             "concordance-bot.yml", "language-compliance-bot.yml",
             "intent-propagation-bot.yml", "release-bot.yml",
-            "g20-runtime.yml", "meta-bot.yml", "repo-health-bot.yml",
+            "global-runtime.yml", "meta-bot.yml", "repo-health-bot.yml",
         }
         if path.name in bots and "assert_roots.sh" not in text:
             errors.append(f"{path.name}: missing assert_roots.sh")

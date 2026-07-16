@@ -23,7 +23,7 @@ PACKS_PATH = ROOT / "web" / "assets" / "jurisdictions" / "runtime-packs.json"
 
 def main() -> int:
     if not PACKS_PATH.exists():
-        print(f"[FAIL] missing {PACKS_PATH} — run generate_g20_runtime.py", file=sys.stderr)
+        print(f"[FAIL] missing {PACKS_PATH} — run build_pack_projections.py", file=sys.stderr)
         return 1
 
     data = json.loads(PACKS_PATH.read_text(encoding="utf-8"))
@@ -73,10 +73,10 @@ def main() -> int:
         if "constraints" not in pack:
             errors.append(f"{key}: missing constraints object")
 
-        # Mutua survey: every pack must ship local place examples (auto from generate_g20_runtime)
+        # Mutua survey: every pack must ship local place examples (auto from generate_global_runtime)
         ex = pack.get("examples")
         if not isinstance(ex, dict) or not (ex.get("cities") or ex.get("name")):
-            errors.append(f"{key}: missing examples.cities/name (run generate_g20_runtime.py)")
+            errors.append(f"{key}: missing examples.cities/name (run build_pack_projections.py)")
         else:
             # Cross-bleed guard: Ontario-only place names outside Canada
             blob = " ".join(

@@ -1,4 +1,4 @@
-name: G20 Runtime Sync
+name: Global Runtime Sync
 
 on:
   schedule:
@@ -13,8 +13,9 @@ on:
         options: ["false", "true"]
   push:
     paths:
-      - "scripts/generate_g20_runtime.py"
-      - "scripts/scaffold_g20_jurisdictions.py"
+      - "scripts/build_pack_projections.py"
+      - "scripts/build_global_registry_and_packs.py"
+      - "scripts/scaffold_jurisdictions.py"
       - "scripts/check_pack_isolation.py"
 
 permissions:
@@ -22,7 +23,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  g20-runtime:
+  global-runtime:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +57,7 @@ jobs:
       - run: |
           git config --global user.name "mutua-ops-bot"
           git config --global user.email "mutua-ops-bot@users.noreply.github.com"
-      - name: Generate runtime packs
+      - name: Build global registry and packs
         working-directory: mutua-ops
         env:
           MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
@@ -66,10 +67,12 @@ jobs:
         run: |
           PROMOTE="${{ inputs.promote_planned || 'false' }}"
           if [ "$PROMOTE" = "true" ]; then
-            python3 scripts/generate_g20_runtime.py --promote-planned
+            python3 scripts/build_pack_projections.py --promote-planned
           else
-            python3 scripts/generate_g20_runtime.py
+            python3 scripts/build_pack_projections.py
           fi
+          python3 scripts/build_global_registry_and_packs.py
+          python3 scripts/test_registry_packs.py
       - name: Pack isolation
         working-directory: mutua-ops
         env:
@@ -84,42 +87,43 @@ jobs:
           set -euo pipefail
           cd mutua-studio
           if git status --porcelain | grep -q .; then
-            branch="bot/g20-runtime-$(date -u +%Y%m%d-%H%M)"
+            branch="bot/global-runtime-$(date -u +%Y%m%d-%H%M)"
             git checkout -B "$branch"
             git add -A
-            git commit -m "bot(g20): runtime pack sync [$(date -u +%Y-%m-%d)]"
+            git commit -m "bot(global): registry and pack sync [$(date -u +%Y-%m-%d)]"
             if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
               echo "::error::MUTUA_BOT_TOKEN required to PR packs into mutua-studio"
-              git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/g20-studio.patch" || true
+              git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/global-studio.patch" || true
               exit 1
             fi
             git push -u origin HEAD
             gh pr create --repo azdak919/mutua-studio \
-              --title "bot(g20): runtime pack sync" \
-              --body "Generated from mutua-jurisdictions via mutua-ops. Isolation check passed."
+              --title "bot(global): registry and pack sync" \
+              --body "Generated from mutua-jurisdictions via mutua-ops. Every published leaf is Studio-usable; grade is depth only."
           else
             echo "No studio changes."
           fi
           cd ../mutua-jurisdictions
           if git status --porcelain | grep -q .; then
-            branch="bot/g20-registry-$(date -u +%Y%m%d-%H%M)"
+            branch="bot/global-registry-$(date -u +%Y%m%d-%H%M)"
             git checkout -B "$branch"
             git add -A
-            git commit -m "bot(g20): registry/manifest sync [$(date -u +%Y-%m-%d)]" || true
+            git commit -m "bot(global): registry/manifest sync [$(date -u +%Y-%m-%d)]" || true
             if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
               if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then echo "::error::token"; exit 1; fi
               git push -u origin HEAD
               gh pr create --repo azdak919/mutua-jurisdictions \
-                --title "bot(g20): registry/manifest sync" \
-                --body "Runtime generator updates."
+                --title "bot(global): registry/manifest sync" \
+                --body "Global registry generator updates."
             fi
           fi
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g20-runtime-artifacts
+          name: global-runtime-artifacts
           path: |
-            g20-studio.patch
-            mutua-studio/web/assets/jurisdictions/runtime-packs.json
+            global-studio.patch
+            mutua-studio/public/packs
+            mutua-jurisdictions/registry/registry.json
             mutua-jurisdictions/RUNTIME_MANIFEST.json
           if-no-files-found: ignore
