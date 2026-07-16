@@ -102,7 +102,7 @@ def run(max_stale_days: int = DEFAULT_MAX_STALE_DAYS) -> None:
             "2. **Never-run** — Trigger the bot workflow manually via `workflow_dispatch` "
             "to initialize the bot state.\n"
             "3. **Missing REF/BLUEPRINT.json** — Create the file by copying "
-            "`03_JURISDICTIONS/TEMPLATE/BLUEPRINT.json.template` and filling in all fields.\n"
+            "`TEMPLATE/BLUEPRINT.json.template` and filling in all fields.\n"
             "4. **Invalid JSON** — Open the state file and fix the syntax error, or delete "
             "it to force the bot to reinitialise on its next run."
         ),
@@ -224,7 +224,7 @@ def _check_ref_blueprints() -> list[str]:
             rel = jur_dir.relative_to(REPO_ROOT)
             problems.append(
                 f"[missing-blueprint] `{rel}/REF/BLUEPRINT.json` does not exist. "
-                "Copy `03_JURISDICTIONS/TEMPLATE/BLUEPRINT.json.template` and fill it in."
+                "Copy `TEMPLATE/BLUEPRINT.json.template` and fill it in."
             )
 
     print(

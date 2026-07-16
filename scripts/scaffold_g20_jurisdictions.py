@@ -2,7 +2,7 @@
 """
 scaffold_g20_jurisdictions.py
 
-Create DRAFT jurisdiction leaves from 03_JURISDICTIONS/G20_REGISTRY.json
+Create DRAFT jurisdiction leaves from G20_REGISTRY.json
 for status=scaffold (skip live / planned).
 
 Does not invent concordance content — stubs only, for bots + human fill-in.
@@ -15,9 +15,11 @@ import sys
 from datetime import date
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-REG = ROOT / "03_JURISDICTIONS" / "G20_REGISTRY.json"
-JURS = ROOT / "03_JURISDICTIONS"
+import os
+_OPS = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("MUTUA_JURISDICTIONS_ROOT", _OPS.parent / "mutua-jurisdictions")).resolve()
+REG = ROOT / "G20_REGISTRY.json"
+JURS = ROOT
 TODAY = date.today().isoformat()
 
 
