@@ -23,11 +23,13 @@ export MUTUA_OPS_ROOT=$PWD
 export MUTUA_JURISDICTIONS_ROOT=../mutua-jurisdictions
 export MUTUA_STUDIO_ROOT=../mutua-studio
 export MUTUA_SPEC_ROOT=../mutua-spec
-python3 scripts/build_registry_and_packs.py
+python3 scripts/build_pack_projections.py
+python3 scripts/build_global_registry_and_packs.py
 python3 scripts/test_registry_packs.py
 ```
 
-Output: Registry catalogue + one versioned pack per leaf. **No** monolithic `runtime-packs.json`.
+Output: Registry catalogue + one versioned pack per leaf. **Every non-SX Registry entry is usable in Studio** (grade = depth, not access). No regional-club filter.
+ue + one versioned pack per leaf. **No** monolithic `runtime-packs.json`.
 
 ## Ecosystem
 

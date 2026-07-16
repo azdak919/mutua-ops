@@ -71,9 +71,9 @@ When generating RFCs, shared footer (`bot_utils.generate_rfc`) reminds:
 
 CI: `scripts/check_pack_isolation.py` fails if QC/ON fingerprints leak into other packs.
 
-## G20 multi-level law
+## Multi-level law
 
-Co-op statutes are **not always national**. Catalogue: `03_JURISDICTIONS/G20_REGISTRY.json`.
+Co-op statutes are **not always national**. Catalogue: `03_JURISDICTIONS/registry/registry.json (catalogue) + leaf REF/BLUEPRINT.json`.
 
 | Pattern | Examples |
 |---|---|
@@ -109,4 +109,4 @@ Optional geo packs: `web/assets/jurisdictions/<key>.json`.
 4. After Core lands, expect **top-down** RFCs for every module.  
 5. Never copy-paste statute text across borders.
 
-This is how work on Québec can reproduce in Ontario, Manitoba, B.C., then G20 — **same thought, local law, bots that adapt both ways**.
+This is how work on Québec can reproduce in Ontario, Manitoba, B.C., then other jurisdictions — **same thought, local law, bots that adapt both ways**.
