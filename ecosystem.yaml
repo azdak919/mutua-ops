@@ -5,5 +5,5 @@ repos:
   jurisdictions: mutua-jurisdictions
   studio: mutua-studio
   ops: mutua-ops
-  legacy: mutua-legacy
+  legacy: mutua
 pages_base: "https://azdak919.github.io"
