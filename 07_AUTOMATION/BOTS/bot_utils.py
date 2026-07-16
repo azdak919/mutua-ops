@@ -379,7 +379,7 @@ def generate_rfc(
     )
 
     rfc_path.write_text(content, encoding="utf-8")
-    print(f"[RFC] Generated {rfc_path.relative_to(REPO_ROOT)}")
+    print(f"[RFC] Generated {display_rel(rfc_path)}")
     return rfc_path
 
 
@@ -465,42 +465,106 @@ Provide the verifiable data, analysis, or documented operational experience that
 
 
 # ---------------------------------------------------------------------------
-# GitHub issue creation via gh CLI
+# Cross-repo display / GitHub / git helpers
 # ---------------------------------------------------------------------------
 
+def display_rel(path: Path) -> str:
+    """Path relative to the most specific known root (for logs/issues)."""
+    path = path.resolve()
+    roots = [JURISDICTIONS_DIR, SPEC_ROOT, OPS_ROOT]
+    for name in ("STUDIO_ROOT", "HUB_ROOT"):
+        if name in globals() and globals()[name] is not None:
+            roots.append(globals()[name])
+    for root in roots:
+        try:
+            return str(path.relative_to(Path(root).resolve()))
+        except ValueError:
+            continue
+    return str(path)
 
-def create_github_issue(title: str, body: str, labels: list[str]) -> None:
-    """Create a GitHub issue using the gh CLI (requires GITHUB_TOKEN in env)."""
+
+def git_repo_root(path: Path) -> Path:
+    """Return the .git worktree root containing *path*."""
+    path = path.resolve()
+    cur = path if path.is_dir() else path.parent
+    while True:
+        if (cur / ".git").exists():
+            return cur
+        if cur.parent == cur:
+            raise RuntimeError(f"No git repository found for {path}")
+        cur = cur.parent
+
+
+def create_github_issue(title: str, body: str, labels: list[str], repo: str | None = None) -> None:
+    """Create a GitHub issue via gh. Cross-repo needs MUTUA_BOT_TOKEN + --repo."""
+    repo = repo or os.environ.get("MUTUA_ISSUE_REPO") or os.environ.get("GITHUB_REPOSITORY")
     cmd = ["gh", "issue", "create", "--title", title, "--body", body]
+    if repo:
+        cmd += ["--repo", repo]
     for label in labels:
         cmd += ["--label", label]
+    env = os.environ.copy()
+    # Prefer dedicated bot token for cross-repo when present
+    if os.environ.get("MUTUA_BOT_TOKEN"):
+        env["GH_TOKEN"] = os.environ["MUTUA_BOT_TOKEN"]
+        env["GITHUB_TOKEN"] = os.environ["MUTUA_BOT_TOKEN"]
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env)
         print(f"[ISSUE] Created: {result.stdout.strip()}")
     except subprocess.CalledProcessError as exc:
         print(f"[WARN] gh issue create failed: {exc.stderr.strip()}", file=sys.stderr)
 
 
-def ensure_github_labels(labels: list[str]) -> None:
-    """Ensure all labels exist in the repo (create with a neutral colour if missing)."""
+def ensure_github_labels(labels: list[str], repo: str | None = None) -> None:
+    """Ensure labels exist (best-effort)."""
+    repo = repo or os.environ.get("MUTUA_ISSUE_REPO") or os.environ.get("GITHUB_REPOSITORY")
+    env = os.environ.copy()
+    if os.environ.get("MUTUA_BOT_TOKEN"):
+        env["GH_TOKEN"] = os.environ["MUTUA_BOT_TOKEN"]
+        env["GITHUB_TOKEN"] = os.environ["MUTUA_BOT_TOKEN"]
     for label in labels:
-        subprocess.run(
-            ["gh", "label", "create", label, "--color", "ededed", "--force"],
-            capture_output=True,
-        )
-
-
-# ---------------------------------------------------------------------------
-# Git helpers
-# ---------------------------------------------------------------------------
+        cmd = ["gh", "label", "create", label, "--color", "ededed", "--force"]
+        if repo:
+            cmd += ["--repo", repo]
+        subprocess.run(cmd, capture_output=True, env=env)
 
 
 def git_commit_and_push(paths: list[Path], message: str) -> None:
-    """Stage *paths* and commit. Push is handled by the workflow."""
-    str_paths = [str(p) for p in paths]
-    subprocess.run(["git", "add", "--"] + str_paths, check=True)
-    result = subprocess.run(["git", "diff", "--cached", "--quiet"])
-    if result.returncode == 0:
-        print("[GIT] Nothing to commit.")
+    """Stage and commit paths in their respective git repos. Never push (workflows open PRs)."""
+    if not paths:
+        print("[GIT] No paths.")
         return
-    subprocess.run(["git", "commit", "-m", message], check=True)
+    by_root: dict[Path, list[Path]] = {}
+    for pth in paths:
+        pth = Path(pth).resolve()
+        if not pth.exists():
+            # still stage parent if deleted
+            root = git_repo_root(pth.parent)
+        else:
+            root = git_repo_root(pth)
+        by_root.setdefault(root, []).append(pth)
+
+    for root, repo_paths in by_root.items():
+        str_paths = []
+        for pth in repo_paths:
+            try:
+                str_paths.append(str(pth.relative_to(root)))
+            except ValueError:
+                str_paths.append(str(pth))
+        print(f"[GIT] commit in {root}: {str_paths}")
+        # Ensure identity for bot commits (local/CI)
+        subprocess.run(
+            ["git", "-C", str(root), "config", "user.email", "mutua-ops-bot@users.noreply.github.com"],
+            check=False,
+        )
+        subprocess.run(
+            ["git", "-C", str(root), "config", "user.name", "mutua-ops-bot"],
+            check=False,
+        )
+        subprocess.run(["git", "-C", str(root), "add", "--"] + str_paths, check=False)
+        result = subprocess.run(["git", "-C", str(root), "diff", "--cached", "--quiet"])
+        if result.returncode == 0:
+            print(f"[GIT] Nothing to commit in {root}.")
+            continue
+        subprocess.run(["git", "-C", str(root), "commit", "-m", message], check=True)
+
