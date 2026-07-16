@@ -1,0 +1,9 @@
+github_owner: azdak919
+repos:
+  hub: mutua
+  spec: mutua-spec
+  jurisdictions: mutua-jurisdictions
+  studio: mutua-studio
+  ops: mutua-ops
+  legacy: mutua-legacy
+pages_base: "https://azdak919.github.io"

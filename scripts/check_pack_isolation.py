@@ -15,7 +15,9 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+import os
+_OPS = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("MUTUA_STUDIO_ROOT", _OPS.parent / "mutua-studio")).resolve()
 PACKS_PATH = ROOT / "web" / "assets" / "jurisdictions" / "runtime-packs.json"
 
 

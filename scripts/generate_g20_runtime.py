@@ -27,8 +27,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REG_PATH = ROOT / "03_JURISDICTIONS" / "G20_REGISTRY.json"
-OUT_DIR = ROOT / "web" / "assets" / "jurisdictions"
+REG_PATH = ROOT / "G20_REGISTRY.json"
+OUT_DIR = STUDIO_ROOT / "web" / "assets" / "jurisdictions"
 TODAY = date.today().isoformat()
 
 # Lexicons by UI language (not legal advice — labels only)
