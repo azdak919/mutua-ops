@@ -33,8 +33,12 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(Path(__file__).parent))
 
 from bot_utils import (
+    SPEC_ROOT,
+    JURISDICTIONS_DIR,
+
     JURISDICTIONS_DIR,
     REPO_ROOT,
+    display_rel,
     RFC_DIR,
     create_github_issue,
     ensure_github_labels,
@@ -75,7 +79,7 @@ _SKIP_PATH_PARTS = {".bot_state", ".git", ".github", "RFC"}
 def run() -> None:
     issues: list[str] = []
 
-    print(f"[{BOT_TYPE}] Scanning repository: {REPO_ROOT}")
+    print(f"[{BOT_TYPE}] Scanning jurisdictions={JURISDICTIONS_DIR} spec={SPEC_ROOT}")
 
     link_issues = check_internal_links()
     issues.extend(link_issues)
@@ -140,7 +144,7 @@ def run() -> None:
         title=f"[BOT] Repository health issues detected ({len(issues)}) — {today}",
         body=(
             f"The `repo-health-bot` detected **{len(issues)} structural issue(s)**.\n\n"
-            f"**RFC generated:** `{rfc_path.relative_to(REPO_ROOT)}`\n\n"
+            f"**RFC generated:** `{display_rel(rfc_path)}`\n\n"
             f"**Issues:**\n\n{issue_list}\n\n"
             "Please review the RFC and resolve each item listed above."
         ),
@@ -164,7 +168,7 @@ def run() -> None:
 def check_internal_links() -> list[str]:
     """Return a list of human-readable problem descriptions for broken links."""
     problems: list[str] = []
-    md_files = _collect_markdown_files(REPO_ROOT)
+    md_files = _collect_markdown_files(JURISDICTIONS_DIR) + _collect_markdown_files(SPEC_ROOT)
 
     for md_file in md_files:
         file_problems = _check_file_links(md_file)
@@ -191,7 +195,7 @@ def _check_file_links(md_file: Path) -> list[str]:
     except OSError:
         return problems
 
-    rel_file = md_file.relative_to(REPO_ROOT)
+    rel_file = display_rel(md_file)
 
     for match in _MD_LINK_RE.finditer(text):
         target = match.group(1).strip()
@@ -235,7 +239,7 @@ def check_jurisdiction_structure() -> list[str]:
     print(f"[{BOT_TYPE}] Structure check: found {len(leaf_dirs)} jurisdiction folder(s).")
 
     for jur_dir in leaf_dirs:
-        rel_dir = jur_dir.relative_to(REPO_ROOT)
+        rel_dir = display_rel(jur_dir)
 
         for required in REQUIRED_JURISDICTION_FILES:
             if not (jur_dir / required).exists():
@@ -281,7 +285,7 @@ def check_rfc_template() -> list[str]:
     rfc_template = RFC_DIR / "RFC_TEMPLATE.md"
     if not rfc_template.exists():
         return [
-            f"Missing `{rfc_template.relative_to(REPO_ROOT)}` — "
+            f"Missing `{display_rel(rfc_template)}` — "
             "the RFC template is required for both main-project and jurisdiction RFCs"
         ]
     return []

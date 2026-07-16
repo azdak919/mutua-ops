@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from bot_utils import (
     REPO_ROOT,
+    display_rel,
     content_hash,
     create_github_issue,
     discover_bot_files,
@@ -49,7 +50,7 @@ def run(org_size: int | None = None) -> None:
 
     print(f"[{BOT_TYPE}] Discovered {len(bot_files)} jurisdiction(s):")
     for bf in bot_files:
-        print(f"  {bf.relative_to(REPO_ROOT)}")
+        print(f"  {display_rel(bf)}")
 
     changed_paths: list[Path] = []
 
@@ -144,7 +145,7 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
         ),
         proposed_solution=(
             f"1. Fetch and review the updated text of **{law}** at {source_url}.\n"
-            f"2. Compare each obligation in `{bot_file.relative_to(REPO_ROOT)}`.\n"
+            f"2. Compare each obligation in `{display_rel(bot_file)}`.\n"
             "3. Update `status`, `obligation`, and `notes` fields for affected rows.\n"
             "4. Update `law_version` and `last_verified` in the LANGUAGE_COMPLIANCE_BOT.md file.\n"
             "5. Communicate any new obligations to members and Domain Maintainer (Legal).\n"
@@ -170,7 +171,7 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
         body=(
             f"The language compliance bot detected a change in **{law}** for **{jurisdiction}**.\n\n"
             f"- **Source:** {source_url}\n"
-            f"- **RFC generated:** `{rfc_path.relative_to(REPO_ROOT)}`\n\n"
+            f"- **RFC generated:** `{display_rel(rfc_path)}`\n\n"
             "Please review the RFC and update the obligation registry as needed."
         ),
         labels=labels,
@@ -224,7 +225,7 @@ def check_thresholds(bot_file: Path, org_size: int) -> None:
                 f"**Obligation:** {entry.get('obligation', '')}\n\n"
                 f"**Mutua impact:** {entry.get('mutua_impact', '')}\n\n"
                 "Please review and update the obligation status in "
-                f"`{bot_file.relative_to(REPO_ROOT)}`."
+                f"`{display_rel(bot_file)}`."
             ),
             labels=labels,
         )

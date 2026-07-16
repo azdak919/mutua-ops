@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from bot_utils import (
     REPO_ROOT,
+    display_rel,
     content_hash,
     create_github_issue,
     discover_bot_files,
@@ -48,7 +49,7 @@ def run() -> None:
 
     print(f"[{BOT_TYPE}] Discovered {len(bot_files)} jurisdiction(s):")
     for bf in bot_files:
-        print(f"  {bf.relative_to(REPO_ROOT)}")
+        print(f"  {display_rel(bf)}")
 
     changed_paths: list[Path] = []
 
@@ -141,7 +142,7 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
         ),
         proposed_solution=(
             f"1. Fetch and review the updated text of **{law}** at {source_url}.\n"
-            f"2. Compare each article referenced in `{bot_file.relative_to(REPO_ROOT)}`.\n"
+            f"2. Compare each article referenced in `{display_rel(bot_file)}`.\n"
             "3. Update the CONCORDANCE registry rows where the legal text has changed.\n"
             "4. Update `law_version` and `last_verified` in the CONCORDANCE_BOT.md file.\n"
             "5. If mandatory provisions changed, update dependent governance documents.\n"
@@ -162,7 +163,7 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
             f"- **Law:** {law}\n"
             f"- **Source:** {source_url}\n"
             f"- **Change type:** {change_type}\n"
-            f"- **RFC generated:** `{rfc_path.relative_to(REPO_ROOT)}`\n\n"
+            f"- **RFC generated:** `{display_rel(rfc_path)}`\n\n"
             "Please review the RFC and update the CONCORDANCE registry as needed."
         ),
         labels=labels,

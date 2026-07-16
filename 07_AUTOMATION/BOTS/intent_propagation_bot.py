@@ -46,8 +46,12 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 
 from bot_utils import (
+    SPEC_ROOT,
+    OPS_ROOT,
+
     JURISDICTIONS_DIR,
     REPO_ROOT,
+    display_rel,
     RFC_DIR,
     content_hash,
     create_github_issue,
@@ -57,8 +61,8 @@ from bot_utils import (
 )
 
 BOT_TYPE = "INTENT"
-CORE_INTENTS_PATH = REPO_ROOT / "00_CORE" / "core_intents.json"
-STATE_DIR = REPO_ROOT / "07_AUTOMATION" / ".bot_state"
+CORE_INTENTS_PATH = SPEC_ROOT / "00_CORE" / "core_intents.json"
+STATE_DIR = OPS_ROOT / "07_AUTOMATION" / ".bot_state"
 STATE_PATH = STATE_DIR / "intent_propagation_state.json"
 
 # Governance files that may carry intent expression (hashed with INTENT_MAP)
@@ -121,15 +125,15 @@ def hash_paths(paths: list[Path]) -> str:
     parts: list[str] = []
     for p in sorted(paths, key=lambda x: str(x)):
         if p.is_file():
-            parts.append(f"{p.relative_to(REPO_ROOT)}:{content_hash(p.read_text(encoding='utf-8'))}")
+            parts.append(f"{display_rel(p)}:{content_hash(p.read_text(encoding='utf-8'))}")
     return content_hash("\n".join(parts))
 
 
 def core_bundle_paths(intents_doc: dict[str, Any]) -> list[Path]:
-    paths = {CORE_INTENTS_PATH, REPO_ROOT / "00_CORE" / "INTENT_REGISTRY.md"}
+    paths = {CORE_INTENTS_PATH, SPEC_ROOT / "00_CORE" / "INTENT_REGISTRY.md"}
     for intent in intents_doc.get("intents", []):
         for rel in intent.get("core_paths", []):
-            paths.add(REPO_ROOT / rel)
+            paths.add(SPEC_ROOT / rel if not Path(rel).is_absolute() else Path(rel))
     return sorted(p for p in paths if p.exists())
 
 
