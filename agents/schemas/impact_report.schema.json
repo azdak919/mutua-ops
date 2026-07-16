@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ImpactReport",
+  "type": "object",
+  "required": ["schema_version", "leaf_id", "severity", "findings"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "leaf_id": { "type": "string" },
+    "severity": { "enum": ["cosmetic", "metadata", "legal", "unknown"] },
+    "findings": { "type": "array" }
+  }
+}
