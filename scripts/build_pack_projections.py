@@ -15,7 +15,9 @@ Pipeline:
 Safe defaults: handbooks for non-live leaves are "field draft" quality —
 structure + Core safeguards + local law *pointer*, not filing-certified text.
 
-Every published jurisdiction is usable in Studio; grade (S0–S3) is depth, not access.
+Every published jurisdiction is discoverable in Atlas. Studio's strict pack
+validator decides whether its wizard may open; grade (S0–S3) remains a
+separate depth/review signal.
 """
 
 from __future__ import annotations
@@ -719,6 +721,28 @@ def type_labels_from_options(options: list, lang: str) -> dict:
     return base
 
 
+def projection_wizard_ready(pack: dict) -> bool:
+    """Conservative preview of the Studio runtime contract.
+
+    The authoritative result is still produced by Studio's pack loader.  This
+    flag exists only so projection metadata never claims that a scaffold is
+    usable when its jurisdiction-owned form contract is absent.
+    """
+    form_options = pack.get("formOptions") or {}
+    types = pack.get("types") or []
+    if not form_options.get("language_options") or not types:
+        return False
+    if any(
+        not all(t.get(field) not in (None, "") for field in ("id", "ir", "label", "hint", "defaultMembers"))
+        for t in types
+        if isinstance(t, dict)
+    ):
+        return False
+    if pack.get("regionMode") == "select" and not form_options.get("regions"):
+        return False
+    return True
+
+
 # Legacy live refinements. New local facts belong in the leaf form_options.json;
 # these remain only for leaves that have not migrated their runtime contract yet.
 LIVE_OVERRIDES = {
@@ -974,7 +998,7 @@ def main() -> int:
                 "fieldReady": pack.get("fieldReady", False),
                 "generatorUrl": pack["generatorUrl"],
                 "tier": tier,
-                "usable_in_studio": True,
+                "usable_in_studio": projection_wizard_ready(pack),
             }
         )
 
@@ -993,13 +1017,19 @@ def main() -> int:
         "schema_version": "1.0",
         "generated_at": runtime["generated_at"],
         "jurisdictions": sorted(hub_entries, key=lambda x: x["key"]),
-        "live": sorted(hub_entries, key=lambda x: x["key"]),
-        "draft": [],
+        "live": sorted(
+            (entry for entry in hub_entries if entry["usable_in_studio"]),
+            key=lambda x: x["key"],
+        ),
+        "draft": sorted(
+            (entry for entry in hub_entries if not entry["usable_in_studio"]),
+            key=lambda x: x["key"],
+        ),
         "counts": {
             "total": len(hub_entries),
             "packs": len(packs),
-            "live": len(hub_entries),
-            "draft": 0,
+            "live": sum(1 for entry in hub_entries if entry["usable_in_studio"]),
+            "draft": sum(1 for entry in hub_entries if not entry["usable_in_studio"]),
             "planned": 0,
         },
     }

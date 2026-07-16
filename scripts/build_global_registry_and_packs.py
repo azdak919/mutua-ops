@@ -5,8 +5,9 @@ Build Mutua Atlas Registry + per-jurisdiction versioned packs (global).
 Registry = catalogue only (no legal rules as SSOT).
 Packs = derived projections from leaf blueprints + pack projections.
 
-Every non-SX jurisdiction in the Registry is usable in Studio.
-Grade S0–S3 describes depth and review — not technical access.
+Every non-SX jurisdiction in the Registry is discoverable in Atlas.
+Studio opens the wizard only for packs that satisfy its strict runtime
+contract. Grade S0–S3 describes depth and review, not runtime completeness.
 No global or regional-club filter.
 """
 from __future__ import annotations
@@ -32,10 +33,10 @@ OUT_REG_PUBLIC = OUT_PUBLIC / "registry" / "index.json"
 OUT_PACKS = OUT_PUBLIC / "packs"
 OUT_ASSETS = STUDIO / "web" / "assets" / "jurisdictions"
 
-# Deep handbook modules (human-reviewed depth) → S2; not an access gate
+# Deep handbook modules (human-reviewed depth) → S2; not a runtime gate
 DEEP_KEYS = {"qc", "on", "mb", "bc"}
 
-# Minimal coop types when a pack has none — keeps Studio forms usable at S0
+# Minimal neutral catalogue for discovery. It does not make an S0 pack ready.
 GENERIC_TYPES = [
     {"id": "worker", "label": "Worker co-operative", "label_fr": "Coopérative de travailleurs", "ir": "worker"},
     {"id": "consumer", "label": "Consumer / user co-operative", "label_fr": "Coopérative de consommateurs", "ir": "consumer"},
@@ -106,6 +107,36 @@ def ensure_types(types: list) -> list:
     if types and isinstance(types, list) and len(types) > 0:
         return types
     return list(GENERIC_TYPES)
+
+
+def runtime_contract_missing(pack: dict) -> list[str]:
+    """Mirror Studio's structural readiness checks for published metadata."""
+    missing: list[str] = []
+    form_options = pack.get("formOptions") or {}
+    lexicon = pack.get("lexicon") or {}
+    types = pack.get("types") or []
+    for field in (
+        "mission", "missionLegal", "articles", "bylaws", "board",
+        "shares", "patronage", "reserve", "office", "meeting",
+    ):
+        if lexicon.get(field) in (None, ""):
+            missing.append(f"lexicon.{field}")
+    if not form_options:
+        missing.append("formOptions")
+    if not form_options.get("language_options"):
+        missing.append("formOptions.language_options")
+    if not types:
+        missing.append("types")
+    for index, item in enumerate(types):
+        if not isinstance(item, dict):
+            missing.append(f"types[{index}]")
+            continue
+        for field in ("id", "ir", "label", "hint", "defaultMembers"):
+            if item.get(field) in (None, ""):
+                missing.append(f"types[{index}].{field}")
+    if pack.get("regionMode") == "select" and not form_options.get("regions"):
+        missing.append("formOptions.regions")
+    return list(dict.fromkeys(missing))
 
 
 def main() -> int:
@@ -246,9 +277,8 @@ def main() -> int:
             "regionMode": region_contract.get("mode") or pack_src.get("regionMode") or "text",
             "regionLabelFr": region_contract.get("label") or pack_src.get("regionLabelFr") or "Région",
             "regionLabelEn": region_contract.get("label_en") or pack_src.get("regionLabelEn") or "Region",
-            # Depth signal for UI honesty — NOT an access gate
+            # Depth and runtime readiness are deliberately separate signals.
             "fieldReady": grade in ("S2", "S3"),
-            "usableInStudio": grade != "SX",
             "disclaimerLevel": "standard" if grade in ("S2", "S3") else "draft",
             "hierarchy": pack_src.get("hierarchy") or "local_law_first_then_core",
             "licenses": {
@@ -266,6 +296,12 @@ def main() -> int:
             },
             "generatorUrl": pack_src.get("generatorUrl") or f"web/generate.html?jur={key}",
         }
+        runtime_missing = runtime_contract_missing(pack_body)
+        pack_body["runtimeReadiness"] = {
+            "status": "ready" if not runtime_missing else "incomplete",
+            "missing": runtime_missing,
+        }
+        pack_body["usableInStudio"] = not runtime_missing and grade != "SX"
         pack_body["contentHash"] = content_hash(
             {k: v for k, v in pack_body.items() if k != "contentHash"}
         )
@@ -329,6 +365,7 @@ def main() -> int:
                     "path": f"packs/{pack_id}/{fname}",
                     "content_hash": pack_body["contentHash"],
                     "source_commit": source_commit,
+                    "readiness": pack_body["runtimeReadiness"],
                 },
             }
         )
@@ -343,7 +380,9 @@ def main() -> int:
             "Registry is a catalogue only — not a source of legal rules.",
             "Legal truth lives in mutua-jurisdictions leaves.",
             "Packs are derived projections built by mutua-ops.",
-            "Every non-SX entry is usable in Studio; grade is depth, not access.",
+            "Every non-SX entry is discoverable in Atlas.",
+            "Studio opens only packs whose runtime readiness is ready.",
+            "Grade describes legal depth/review and is independent of runtime readiness.",
             "Global coverage — no regional-club filter.",
         ],
         "counts": {
@@ -397,18 +436,20 @@ def main() -> int:
             "last_verified": j.get("last_verified"),
             "generatorUrl": f"web/generate.html?jur={j['id']}",
             "path": j["leaf_path"],
-            "usable_in_studio": j["grade"] != "SX",
+            "usable_in_studio": (j.get("pack") or {}).get("readiness", {}).get("status") == "ready",
+            "runtime_readiness": (j.get("pack") or {}).get("readiness", {}),
         }
 
-    # All published jurisdictions are listed; grade is metadata only
+    # Atlas lists all published jurisdictions; wizard readiness is explicit.
     all_cards = [hub_card(j) for j in jurisdictions if j["grade"] != "SX"]
+    ready_cards = [card for card in all_cards if card["usable_in_studio"]]
+    incomplete_cards = [card for card in all_cards if not card["usable_in_studio"]]
     hub_out = {
         "schema_version": "1",
         "generated_at": now,
         "jurisdictions": all_cards,
-        # Backward-compat: both arrays list all usable places (no access split)
-        "live": all_cards,
-        "draft": [],
+        "live": ready_cards,
+        "draft": incomplete_cards,
         "counts": registry["counts"],
     }
     (OUT_ASSETS / "hub-index.json").write_text(

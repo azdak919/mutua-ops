@@ -5,7 +5,7 @@ check_pack_isolation.py — CI guard: Core + local particularities.
 Fails if:
   - A non-QC pack carries QC fingerprints (C-67.2, objet note, Charte, 10% floor)
   - A non-ON pack carries Ontario “objects” article note
-  - runtime-packs missing Core-safe empty missionLegalNote on generics
+  - per-leaf packs missing Core-safe empty missionLegalNote on generics
   - live packs missing required constraint keys
 """
 
@@ -18,16 +18,26 @@ from pathlib import Path
 import os
 _OPS = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ.get("MUTUA_STUDIO_ROOT", _OPS.parent / "mutua-studio")).resolve()
-PACKS_PATH = ROOT / "web" / "assets" / "jurisdictions" / "runtime-packs.json"
+REGISTRY_PATH = ROOT / "web" / "assets" / "jurisdictions" / "registry.json"
 
 
 def main() -> int:
-    if not PACKS_PATH.exists():
-        print(f"[FAIL] missing {PACKS_PATH} — run build_pack_projections.py", file=sys.stderr)
+    if not REGISTRY_PATH.exists():
+        print(f"[FAIL] missing {REGISTRY_PATH} — run build_global_registry_and_packs.py", file=sys.stderr)
         return 1
 
-    data = json.loads(PACKS_PATH.read_text(encoding="utf-8"))
-    packs = data.get("packs") or data
+    registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+    packs = {}
+    for entry in registry.get("jurisdictions") or []:
+        key = entry.get("id")
+        rel = (entry.get("pack") or {}).get("path")
+        if not key or not rel:
+            continue
+        pack_path = ROOT / "web" / "assets" / "jurisdictions" / rel
+        if not pack_path.exists():
+            print(f"[FAIL] missing {pack_path}", file=sys.stderr)
+            return 1
+        packs[key] = json.loads(pack_path.read_text(encoding="utf-8"))
     errors: list[str] = []
 
     for key, pack in packs.items():
