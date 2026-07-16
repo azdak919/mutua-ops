@@ -1,6 +1,6 @@
 """
 release_bot.py — Monitors jurisdiction governance documents for changes and
-automatically generates a minor-version release file in 06_RELEASES/.
+automatically generates a minor-version release file in releases/.
 
 Rules (per RELEASE_PROCESS.md §8 — Automated Releases):
 - One jurisdiction = one set of release files, scoped by jurisdiction slug.
@@ -27,7 +27,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from bot_utils import (
+    JURISDICTIONS_DIR,
+    SPEC_ROOT,
+    OPS_ROOT,
+
     REPO_ROOT,
+    display_rel,
     create_github_issue,
     discover_bot_files,
     ensure_github_labels,
@@ -38,9 +43,9 @@ from bot_utils import (
 )
 
 BOT_TYPE = "RELEASE"
-RELEASES_DIR = REPO_ROOT / "06_RELEASES"
-CORE_DIR = REPO_ROOT / "00_CORE"
-GOVERNANCE_DIR = REPO_ROOT / "01_GOVERNANCE"
+RELEASES_DIR = JURISDICTIONS_DIR / "releases"
+CORE_DIR = SPEC_ROOT / "00_CORE"
+GOVERNANCE_DIR = SPEC_ROOT / "01_GOVERNANCE"
 
 # Pattern: v{MAJOR}.{MINOR}-{QUALIFIER}_{SCOPE}.md
 _VERSION_RE = re.compile(
@@ -61,7 +66,7 @@ def run() -> None:
 
     print(f"[{BOT_TYPE}] Discovered {len(bot_files)} jurisdiction(s):")
     for bf in bot_files:
-        print(f"  {bf.relative_to(REPO_ROOT)}")
+        print(f"  {display_rel(bf)}")
 
     all_changed: list[Path] = []
 
@@ -195,7 +200,7 @@ def _hash_governance_docs(jur_path: Path) -> str:
 
 
 def _get_latest_version(scope: str) -> tuple[int, int, str] | None:
-    """Find the highest existing version for *scope* in 06_RELEASES/."""
+    """Find the highest existing version for *scope* in releases/."""
     best: tuple[int, int, str] | None = None
     if not RELEASES_DIR.exists():
         return None
@@ -264,7 +269,7 @@ def _generate_release_file(
     )
 
     release_path.write_text(content, encoding="utf-8")
-    print(f"  [RELEASE] Generated {release_path.relative_to(REPO_ROOT)}")
+    print(f"  [RELEASE] Generated {display_rel(release_path)}")
     return release_path
 
 
@@ -284,7 +289,7 @@ def _list_docs(directory: Path) -> list[Path]:
 
 
 def _doc_row(f: Path) -> str:
-    rel = f.relative_to(REPO_ROOT)
+    rel = display_rel(f)
     return f"| [`{rel}`](../{rel}) | — | — |"
 
 
@@ -538,7 +543,7 @@ def _create_review_issue(
         body=(
             f"The release bot has automatically generated a **minor release** for "
             f"the **{jurisdiction}** jurisdiction:\n\n"
-            f"- **Release file:** `{release_path.relative_to(REPO_ROOT)}`\n"
+            f"- **Release file:** `{display_rel(release_path)}`\n"
             f"- **Version:** `{version_str}`\n"
             f"- **Scope:** {scope}\n\n"
             "## Review checklist\n\n"
@@ -550,9 +555,9 @@ def _create_review_issue(
             f"Lead Maintainer or **{maintainer}** (Maintainer responsible for "
             f"{jurisdiction}) must:\n\n"
             "1. Review and approve this release via the RFC process "
-            "([DECISION_PROCESS.md](/blob/main/01_GOVERNANCE/DECISION_PROCESS.md)).\n"
+            "([DECISION_PROCESS.md](/blob/main/mutua-spec 01_GOVERNANCE/DECISION_PROCESS.md)).\n"
             "2. Create a new release file manually following "
-            "[RELEASE_PROCESS.md](/blob/main/06_RELEASES/RELEASE_PROCESS.md) with the "
+            "[RELEASE_PROCESS.md](/blob/main/releases/RELEASE_PROCESS.md) with the "
             "incremented major version.\n"
             "3. Close this issue with an approval comment.\n\n"
             "> **This issue was opened automatically by `release-bot`. "

@@ -32,8 +32,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from bot_utils import (
+    SPEC_ROOT,
+
     JURISDICTIONS_DIR,
     REPO_ROOT,
+    display_rel,
     RFC_DIR,
     create_github_issue,
     discover_bot_files,
@@ -125,7 +128,7 @@ def run(max_stale_days: int = DEFAULT_MAX_STALE_DAYS) -> None:
         body=(
             f"The `meta-bot` detected **{len(issues)} issue(s)** with the "
             "jurisdiction monitoring layer.\n\n"
-            f"**RFC generated:** `{rfc_path.relative_to(REPO_ROOT)}`\n\n"
+            f"**RFC generated:** `{display_rel(rfc_path)}`\n\n"
             f"**Issues:**\n\n{issue_list}\n\n"
             "Please review the RFC and resolve each item listed above."
         ),
@@ -152,8 +155,8 @@ def _check_stale_and_never_run(
         bot_files = discover_bot_files(bot_type)
         for bot_file in bot_files:
             fm = parse_frontmatter(bot_file)
-            jurisdiction = fm.get("jurisdiction", str(bot_file.relative_to(REPO_ROOT)))
-            rel = bot_file.relative_to(REPO_ROOT)
+            jurisdiction = fm.get("jurisdiction", str(display_rel(bot_file)))
+            rel = display_rel(bot_file)
 
             state = load_state(bot_file, bot_type)
 
@@ -221,7 +224,7 @@ def _check_ref_blueprints() -> list[str]:
     for jur_dir in leaf_dirs:
         blueprint = jur_dir / "REF" / "BLUEPRINT.json"
         if not blueprint.exists():
-            rel = jur_dir.relative_to(REPO_ROOT)
+            rel = display_rel(jur_dir)
             problems.append(
                 f"[missing-blueprint] `{rel}/REF/BLUEPRINT.json` does not exist. "
                 "Copy `TEMPLATE/BLUEPRINT.json.template` and fill it in."
@@ -248,7 +251,7 @@ def _check_invalid_state_json() -> list[str]:
         try:
             json.loads(state_file.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as exc:
-            rel = state_file.relative_to(REPO_ROOT)
+            rel = display_rel(state_file)
             problems.append(
                 f"[invalid-json] `{rel}` — cannot parse state file: {exc}"
             )
@@ -272,23 +275,23 @@ def _check_intent_propagation(today: date, max_stale_days: int) -> list[str]:
     for jur_dir in _find_jurisdiction_leaf_dirs():
         imap = jur_dir / "INTENT_MAP.md"
         if not imap.exists():
-            rel = jur_dir.relative_to(REPO_ROOT)
+            rel = display_rel(jur_dir)
             problems.append(
                 f"[missing-intent-map] `{rel}/INTENT_MAP.md` missing — "
                 "copy from TEMPLATE/INTENT_MAP.md so intent_propagation_bot can map Core intents."
             )
 
-    core_intents = REPO_ROOT / "00_CORE" / "core_intents.json"
+    core_intents = SPEC_ROOT / "00_CORE" / "core_intents.json"
     if not core_intents.exists():
         problems.append(
-            "[missing-core-intents] `00_CORE/core_intents.json` missing — "
+            "[missing-core-intents] `mutua-spec/00_CORE/core_intents.json` missing — "
             "intent propagation has no alpha catalogue."
         )
 
     if not _INTENT_STATE.exists():
         problems.append(
             "[never-run] intent_propagation_bot has no global state "
-            f"(`{_INTENT_STATE.relative_to(REPO_ROOT)}`). "
+            f"(`{display_rel(_INTENT_STATE)}`). "
             "Trigger workflow `intent-propagation-bot.yml` once to baseline."
         )
     else:
