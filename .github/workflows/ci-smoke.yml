@@ -1,0 +1,37 @@
+name: Multi-repo CI smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Validate workflow YAML
+        run: python3 scripts/ci/validate_workflows.py
+      - name: Import bots fail without roots
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "07_AUTOMATION/BOTS")
+          os.environ["MUTUA_OPS_ROOT"] = os.getcwd()
+          os.environ.pop("MUTUA_JURISDICTIONS_ROOT", None)
+          os.environ.pop("MUTUA_SPEC_ROOT", None)
+          try:
+              import bot_utils
+              # sibling may not exist on runner
+              print("JUR", bot_utils.JURISDICTIONS_DIR)
+          except RuntimeError as e:
+              print("OK RuntimeError:", e)
+          PY

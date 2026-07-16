@@ -1,62 +1,64 @@
-# Bidirectional Core ↔ jurisdiction intent propagation.
-# Local law bots remain authoritative for each place; this bot only proposes
-# intent-level RFCs (top-down / bottom-up / lateral).
 name: Intent Propagation Bot
 
 on:
   schedule:
-    # After meta-bot (Sun 03:00) and before Monday concordance traffic
     - cron: "30 4 * * 0"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run (detect only, no RFCs)"
+        description: "Dry run (no commits)"
         required: false
         default: "false"
         type: choice
-        options:
-          - "false"
-          - "true"
-  # Also when Core or jurisdiction intent surfaces change
+        options: ["false", "true"]
   push:
     branches: [main]
     paths:
-      - "00_CORE/**"
-      - "03_JURISDICTIONS/**/INTENT_MAP.md"
-      - "03_JURISDICTIONS/**/CONCORDANCE.md"
-      - "03_JURISDICTIONS/**/STATUTS_TYPE.md"
-      - "03_JURISDICTIONS/**/REGLEMENT_REGIE_INTERNE.md"
       - "07_AUTOMATION/BOTS/intent_propagation_bot.py"
 
 permissions:
   contents: write
   issues: write
+  pull-requests: write
 
 jobs:
-  intent-propagation-bot:
+  intent-propagation:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+          path: mutua-ops
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-jurisdictions
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-spec
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-spec
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Configure git identity
-        run: |
-          git config user.name "intent-propagation-bot"
-          git config user.email "intent-propagation-bot@users.noreply.github.com"
-
-      - name: Run intent propagation bot
+      - run: pip install requests
+      - env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+        run: bash mutua-ops/scripts/ci/assert_roots.sh
+      - run: |
+          git config --global user.name "mutua-ops-bot"
+          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
+      - name: Run intent propagation
+        working-directory: mutua-ops
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_ISSUE_REPO: azdak919/mutua-jurisdictions
         run: |
           DRY="${{ inputs.dry_run || 'false' }}"
           if [ "$DRY" = "true" ]; then
@@ -64,7 +66,40 @@ jobs:
           else
             python 07_AUTOMATION/BOTS/intent_propagation_bot.py
           fi
-
-      - name: Push artifacts if generated
+      - name: PR jurisdiction proposals only
+        if: ${{ inputs.dry_run != 'true' }}
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          git push origin HEAD || true
+          set -euo pipefail
+          cd mutua-jurisdictions
+          if git status --porcelain | grep -q . || git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+            branch="bot/intent-$(date -u +%Y%m%d-%H%M)"
+            git checkout -B "$branch"
+            git add -A
+            if git status --porcelain | grep -q .; then
+              git commit -m "bot(intent): propagation proposals [$(date -u +%Y-%m-%d)]"
+            fi
+            if git log origin/main..HEAD --oneline | grep -q .; then
+              if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
+                echo "::error::MUTUA_BOT_TOKEN required"; exit 1
+              fi
+              git push -u origin HEAD
+              gh pr create --repo azdak919/mutua-jurisdictions \
+                --title "bot(intent): propagation proposals" \
+                --body "Local expression only. No cross-jurisdiction statute copy. No automatic Standard changes."
+            fi
+          fi
+          cd ../mutua-ops
+          if git status --porcelain | grep -q .; then
+            branch="bot/intent-state-$(date -u +%Y%m%d-%H%M)"
+            git checkout -B "$branch"
+            git add -A
+            git commit -m "bot(intent): baseline state [$(date -u +%Y-%m-%d)]" || true
+            if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+              git push -u origin HEAD
+              gh pr create --repo azdak919/mutua-ops --title "bot(intent): baseline state" --body "Intent state update." || true
+            fi
+          fi

@@ -1,15 +1,8 @@
-# Unattended G20 runtime: keep packs + hub + scaffolds in sync without a maintainer.
 name: G20 Runtime Sync
 
 on:
   schedule:
-    - cron: "0 2 * * 1"  # Monday 02:00 UTC
-  push:
-    paths:
-      - "03_JURISDICTIONS/G20_REGISTRY.json"
-      - "scripts/generate_g20_runtime.py"
-      - "scripts/scaffold_g20_jurisdictions.py"
-      - "scripts/check_pack_isolation.py"
+    - cron: "0 2 * * 1"
   workflow_dispatch:
     inputs:
       promote_planned:
@@ -18,10 +11,15 @@ on:
         default: "false"
         type: choice
         options: ["false", "true"]
+  push:
+    paths:
+      - "scripts/generate_g20_runtime.py"
+      - "scripts/scaffold_g20_jurisdictions.py"
+      - "scripts/check_pack_isolation.py"
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
+  pull-requests: write
 
 jobs:
   g20-runtime:
@@ -29,21 +27,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-
+          path: mutua-ops
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-jurisdictions
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-spec
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-spec
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-studio
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-studio
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install requests beautifulsoup4
-
-      - name: Configure git
-        run: |
-          git config user.name "g20-runtime-bot"
-          git config user.email "g20-runtime-bot@users.noreply.github.com"
-
-      - name: Generate runtime packs + scaffolds
+      - run: pip install requests beautifulsoup4
+      - env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
+        run: bash mutua-ops/scripts/ci/assert_roots.sh
+      - run: |
+          git config --global user.name "mutua-ops-bot"
+          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
+      - name: Generate runtime packs
+        working-directory: mutua-ops
+        env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
         run: |
           PROMOTE="${{ inputs.promote_planned || 'false' }}"
           if [ "$PROMOTE" = "true" ]; then
@@ -51,26 +70,56 @@ jobs:
           else
             python3 scripts/generate_g20_runtime.py
           fi
-
-      - name: Pack isolation + Core guard
+      - name: Pack isolation
+        working-directory: mutua-ops
+        env:
+          MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
         run: python3 scripts/check_pack_isolation.py
-
-      - name: Intent baseline (no noise on first hash)
+      - name: PR generated packs into studio
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 07_AUTOMATION/BOTS/intent_propagation_bot.py || true
-
-      - name: Repo health
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 07_AUTOMATION/BOTS/repo_health_bot.py || true
-
-      - name: Commit if changed
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No changes"
+          set -euo pipefail
+          cd mutua-studio
+          if git status --porcelain | grep -q .; then
+            branch="bot/g20-runtime-$(date -u +%Y%m%d-%H%M)"
+            git checkout -B "$branch"
+            git add -A
+            git commit -m "bot(g20): runtime pack sync [$(date -u +%Y-%m-%d)]"
+            if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
+              echo "::error::MUTUA_BOT_TOKEN required to PR packs into mutua-studio"
+              git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/g20-studio.patch" || true
+              exit 1
+            fi
+            git push -u origin HEAD
+            gh pr create --repo azdak919/mutua-studio \
+              --title "bot(g20): runtime pack sync" \
+              --body "Generated from mutua-jurisdictions via mutua-ops. Isolation check passed."
           else
-            git commit -m "bot(g20): unattended runtime sync [$(date -u +%Y-%m-%d)]"
-            git push origin HEAD
+            echo "No studio changes."
           fi
+          cd ../mutua-jurisdictions
+          if git status --porcelain | grep -q .; then
+            branch="bot/g20-registry-$(date -u +%Y%m%d-%H%M)"
+            git checkout -B "$branch"
+            git add -A
+            git commit -m "bot(g20): registry/manifest sync [$(date -u +%Y-%m-%d)]" || true
+            if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+              if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then echo "::error::token"; exit 1; fi
+              git push -u origin HEAD
+              gh pr create --repo azdak919/mutua-jurisdictions \
+                --title "bot(g20): registry/manifest sync" \
+                --body "Runtime generator updates."
+            fi
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g20-runtime-artifacts
+          path: |
+            g20-studio.patch
+            mutua-studio/web/assets/jurisdictions/runtime-packs.json
+            mutua-jurisdictions/RUNTIME_MANIFEST.json
+          if-no-files-found: ignore

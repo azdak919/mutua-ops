@@ -2,43 +2,88 @@ name: Concordance Bot
 
 on:
   schedule:
-    # Every Monday at 06:00 UTC
     - cron: "0 6 * * 1"
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
   issues: write
   pull-requests: write
 
 jobs:
-  concordance-bot:
+  concordance:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          # Full history needed so git commit works cleanly
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+          path: mutua-ops
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-jurisdictions
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-spec
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-spec
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Configure git identity
-        run: |
-          git config user.name "concordance-bot"
-          git config user.email "concordance-bot@users.noreply.github.com"
-
+      - run: pip install requests
+      - name: Assert multi-repo roots
+        env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+        run: bash mutua-ops/scripts/ci/assert_roots.sh
+      - run: |
+          git config --global user.name "mutua-ops-bot"
+          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
       - name: Run concordance bot
+        working-directory: mutua-ops
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_ISSUE_REPO: azdak919/mutua-jurisdictions
         run: python 07_AUTOMATION/BOTS/concordance_bot.py
-
-      - name: Push state and last_verified updates
+      - name: Open PR on jurisdictions (legal review required)
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          git push origin HEAD
+          set -euo pipefail
+          cd mutua-jurisdictions
+          if ! git status --porcelain | grep -q . && ! git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+            echo "No changes to PR."
+            exit 0
+          fi
+          branch="bot/concordance-$(date -u +%Y%m%d-%H%M)"
+          git checkout -B "$branch"
+          git add -A
+          if git status --porcelain | grep -q .; then
+            git commit -m "bot(concordance): law source updates [$(date -u +%Y-%m-%d)]"
+          fi
+          if ! git log origin/main..HEAD --oneline | grep -q .; then
+            echo "No commits ahead of main."
+            exit 0
+          fi
+          if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
+            echo "::error::MUTUA_BOT_TOKEN required to push/PR azdak919/mutua-jurisdictions (cross-repo private)."
+            git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/concordance.patch"
+            exit 1
+          fi
+          git push -u origin HEAD
+          gh pr create --repo azdak919/mutua-jurisdictions \
+            --title "bot(concordance): law source updates" \
+            --body "**Legal review required.** Automated concordance from mutua-ops. Do not merge substantive registry changes without human review."
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: concordance-artifacts
+          path: concordance.patch
+          if-no-files-found: ignore

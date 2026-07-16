@@ -2,54 +2,93 @@ name: Language Compliance Bot
 
 on:
   schedule:
-    # Every Monday at 07:00 UTC (staggered from concordance bot)
     - cron: "0 7 * * 1"
   workflow_dispatch:
     inputs:
       org_size:
-        description: >
-          Current organization size (number of workers/members).
-          When provided, triggers threshold review across ALL jurisdictions.
+        description: "Organization size for threshold review (optional)"
         required: false
         type: string
 
 permissions:
-  contents: write
+  contents: read
   issues: write
   pull-requests: write
 
 jobs:
-  language-compliance-bot:
+  language-compliance:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+          path: mutua-ops
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-jurisdictions
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-spec
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-spec
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Configure git identity
-        run: |
-          git config user.name "language-compliance-bot"
-          git config user.email "language-compliance-bot@users.noreply.github.com"
-
+      - run: pip install requests
+      - env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+        run: bash mutua-ops/scripts/ci/assert_roots.sh
+      - run: |
+          git config --global user.name "mutua-ops-bot"
+          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
       - name: Run language compliance bot
+        working-directory: mutua-ops
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_ISSUE_REPO: azdak919/mutua-jurisdictions
         run: |
           if [ -n "${{ inputs.org_size }}" ]; then
             python 07_AUTOMATION/BOTS/language_compliance_bot.py --org-size "${{ inputs.org_size }}"
           else
             python 07_AUTOMATION/BOTS/language_compliance_bot.py
           fi
-
-      - name: Push state and last_verified updates
+      - name: Open PR on jurisdictions (human review required)
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          git push origin HEAD
+          set -euo pipefail
+          cd mutua-jurisdictions
+          if ! git status --porcelain | grep -q . && ! git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+            echo "No changes."; exit 0
+          fi
+          branch="bot/language-$(date -u +%Y%m%d-%H%M)"
+          git checkout -B "$branch"
+          git add -A
+          if git status --porcelain | grep -q .; then
+            git commit -m "bot(language): compliance updates [$(date -u +%Y-%m-%d)]"
+          fi
+          if ! git log origin/main..HEAD --oneline | grep -q .; then exit 0; fi
+          if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
+            echo "::error::MUTUA_BOT_TOKEN required for cross-repo PR"
+            git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/language.patch"
+            exit 1
+          fi
+          git push -u origin HEAD
+          gh pr create --repo azdak919/mutua-jurisdictions \
+            --title "bot(language): compliance updates" \
+            --body "**Legal/language review required.** Do not auto-merge obligations, thresholds, clauses, or templates without a human."
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: language-artifacts
+          path: language.patch
+          if-no-files-found: ignore
