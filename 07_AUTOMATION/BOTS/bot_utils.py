@@ -2,7 +2,7 @@
 bot_utils.py — Shared utilities for jurisdiction-agnostic Mutua bots.
 
 Design: zero jurisdiction hardcoding. Every function works with any
-jurisdiction discovered under 03_JURISDICTIONS/**/*_BOT.md.
+jurisdiction discovered under MUTUA_JURISDICTIONS_ROOT/**/*_BOT.md.
 
 Top-down rule (see 07_AUTOMATION/TOP_DOWN_ADAPTATION.md):
   local law > Mutua Core intent > jurisdiction module > adopter docs.
@@ -25,19 +25,51 @@ from typing import Any
 import requests
 
 # ---------------------------------------------------------------------------
-# Repository root — resolved once at import time
+# Multi-repo roots — explicit env vars, no silent monorepo fallback
 # ---------------------------------------------------------------------------
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-JURISDICTIONS_DIR = REPO_ROOT / "03_JURISDICTIONS"
-RFC_DIR = REPO_ROOT / "04_RFC"          # main-project RFCs only
+def _env_path(name: str) -> Path | None:
+    raw = os.environ.get(name)
+    return Path(raw).expanduser().resolve() if raw else None
+
+
+def _require_dir(path: Path, label: str) -> Path:
+    if not path.is_dir():
+        raise RuntimeError(
+            f"{label} not found at {path}. "
+            f"Set MUTUA_JURISDICTIONS_ROOT / MUTUA_SPEC_ROOT / MUTUA_OPS_ROOT "
+            f"or clone siblings under the same parent directory."
+        )
+    return path
+
+
+# mutua-ops root: .../mutua-ops (this file is 07_AUTOMATION/BOTS/bot_utils.py)
+OPS_ROOT = _env_path("MUTUA_OPS_ROOT") or Path(__file__).resolve().parents[2]
+OPS_ROOT = _require_dir(OPS_ROOT, "MUTUA_OPS_ROOT")
+
+_parent = OPS_ROOT.parent
+JURISDICTIONS_DIR = _env_path("MUTUA_JURISDICTIONS_ROOT") or (_parent / "mutua-jurisdictions")
+JURISDICTIONS_DIR = _require_dir(JURISDICTIONS_DIR, "MUTUA_JURISDICTIONS_ROOT")
+
+SPEC_ROOT = _env_path("MUTUA_SPEC_ROOT") or (_parent / "mutua-spec")
+SPEC_ROOT = _require_dir(SPEC_ROOT, "MUTUA_SPEC_ROOT")
+
+STUDIO_ROOT = _env_path("MUTUA_STUDIO_ROOT") or (_parent / "mutua-studio")
+# Studio optional for pure law bots
+HUB_ROOT = _env_path("MUTUA_ROOT") or (_parent / "mutua")
+
+# Back-compat alias used by older bot code
+REPO_ROOT = OPS_ROOT
+
+# Main-project RFCs live in mutua-spec (not ops)
+RFC_DIR = SPEC_ROOT / "04_RFC"
 RFC_TEMPLATE = RFC_DIR / "RFC_TEMPLATE.md"
 
 
 def jurisdiction_rfc_dir(jurisdiction: str) -> Path:
     """Return the RFC directory local to a jurisdiction folder.
 
-    'CA/QC' → 03_JURISDICTIONS/CA/QC/RFC/
+    'CA/QC' → <MUTUA_JURISDICTIONS_ROOT>/CA/QC/RFC/
 
     Jurisdiction-specific bot-generated RFCs are stored here, not in 04_RFC/.
     Main-project structural RFCs continue to use RFC_DIR (04_RFC/).
@@ -72,7 +104,7 @@ def jurisdiction_rfc_dir(jurisdiction: str) -> Path:
 
 
 def discover_bot_files(bot_type: str) -> list[Path]:
-    """Return all *_BOT.md files of *bot_type* anywhere under 03_JURISDICTIONS.
+    """Return all *_BOT.md files of *bot_type* anywhere under MUTUA_JURISDICTIONS_ROOT.
 
     bot_type examples: "CONCORDANCE", "LANGUAGE_COMPLIANCE"
     """
