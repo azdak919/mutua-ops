@@ -24,31 +24,42 @@ def main() -> int:
         candidates = [STUDIO / "public" / pack_rel, STUDIO / "web" / "assets" / "jurisdictions" / pack_rel]
         if not any(c.exists() for c in candidates):
             errors.append(f"{j.get('id')}: pack missing {pack_rel}")
-        else:
-            path = next(c for c in candidates if c.exists())
-            body = json.loads(path.read_text(encoding="utf-8"))
-            if body.get("contentHash") and j.get("pack", {}).get("content_hash"):
-                if body["contentHash"] != j["pack"]["content_hash"]:
-                    errors.append(f"{j.get('id')}: hash mismatch")
-            if body.get("grade") != j.get("grade"):
-                errors.append(f"{j.get('id')}: grade mismatch")
-            if "license" not in body:
-                errors.append(f"{j.get('id')}: missing license metadata")
+            continue
+        path = next(c for c in candidates if c.exists())
+        raw = path.read_text(encoding="utf-8")
+        if "COSL" in raw:
+            errors.append(f"{j.get('id')}: pack still contains COSL")
+        body = json.loads(raw)
+        if body.get("contentHash") and j.get("pack", {}).get("content_hash"):
+            if body["contentHash"] != j["pack"]["content_hash"]:
+                errors.append(f"{j.get('id')}: hash mismatch")
+        if body.get("grade") != j.get("grade"):
+            errors.append(f"{j.get('id')}: grade mismatch")
+        if "licenses" not in body:
+            errors.append(f"{j.get('id')}: missing licenses matrix")
     comp = (STUDIO / "web" / "assets" / "compiler" / "mutua-compiler.js").read_text(encoding="utf-8")
-    if "Loi sur les coopératives (RLRQ" in comp:
-        errors.append("compiler still hardcodes QC statute pack text")
     if "const PACKS = {};" not in comp:
         errors.append("compiler PACKS not emptied")
+    if "Loi sur les coopératives (RLRQ" in comp:
+        errors.append("compiler hardcodes QC statute")
+    mono = STUDIO / "web" / "assets" / "jurisdictions" / "runtime-packs.json"
+    if mono.exists():
+        errors.append("deprecated runtime-packs.json still present")
     for s in (STUDIO / "web").glob("generate-mutua-charter*.html"):
         txt = s.read_text(encoding="utf-8")
         if "location.replace" not in txt and "refresh" not in txt:
             errors.append(f"{s.name} not redirect")
+    # public surface COSL
+    for root in (STUDIO,):
+        for p in root.rglob("*.html"):
+            if "COSL" in p.read_text(encoding="utf-8", errors="ignore"):
+                errors.append(f"public COSL in {p}")
     if errors:
         print("FAIL", len(errors))
-        for e in errors[:50]:
+        for e in errors[:40]:
             print(" ", e)
         return 1
-    print(f"OK registry={len(juris)} counts={reg.get('counts')}")
+    print(f"OK registry={len(juris)} counts={reg.get('counts')} no_monolith no_cosl_in_packs")
     return 0
 
 if __name__ == "__main__":

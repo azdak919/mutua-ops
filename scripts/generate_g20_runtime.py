@@ -8,7 +8,7 @@ Pipeline:
   1. Load G20_REGISTRY.json
   2. Promote planned → scaffold (optional --promote-planned)
   3. Run scaffold for all scaffold leaves
-  4. Emit web/assets/jurisdictions/runtime-packs.json  (compiler + generator)
+  4. (deprecated) no longer emit runtime-packs.json monolith — packs are per-leaf
   5. Emit web/assets/jurisdictions/hub-index.json      (homepage)
   6. Emit RUNTIME_MANIFEST.json under jurisdictions root      (bots / CI)
 
@@ -960,7 +960,7 @@ def main() -> int:
         "generator": "scripts/generate_g20_runtime.py",
         "packs": packs,
     }
-    (OUT_DIR / "runtime-packs.json").write_text(
+    (OUT_DIR / ".runtime-packs.ephemeral.json").write_text(
         json.dumps(runtime, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
@@ -985,7 +985,7 @@ def main() -> int:
         "pack_keys": sorted(packs.keys()),
         "counts": hub["counts"],
         "unattended": {
-            "runtime_packs": "web/assets/jurisdictions/runtime-packs.json",
+            "runtime_packs": "deprecated — use registry + packs/<leafId>/",
             "hub_index": "web/assets/jurisdictions/hub-index.json",
             "registry": "G20_REGISTRY.json",
             "scaffold": "scripts/scaffold_g20_jurisdictions.py",
@@ -998,7 +998,10 @@ def main() -> int:
     )
 
     print(f"[runtime] packs={len(packs)} live={hub['counts']['live']} draft={hub['counts']['draft']}")
-    print(f"[runtime] wrote {OUT_DIR / 'runtime-packs.json'}")
+    print(f"[runtime] wrote {OUT_DIR / ".runtime-packs.ephemeral.json"}")
+    ep = OUT_DIR / ".runtime-packs.ephemeral.json"
+    # ephemeral kept only for build_registry to consume then delete
+    print(f"[runtime] ephemeral pack dump at {ep} (removed by build_registry_and_packs)")
     print(f"[runtime] wrote {OUT_DIR / 'hub-index.json'}")
     return 0
 
