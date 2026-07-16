@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import json, sys, os
+import hashlib, json, sys, os
 from pathlib import Path
 
 OPS = Path(os.environ.get("MUTUA_OPS_ROOT", Path(__file__).resolve().parents[1]))
 JUR = Path(os.environ.get("MUTUA_JURISDICTIONS_ROOT", OPS.parent / "mutua-jurisdictions"))
 STUDIO = Path(os.environ.get("MUTUA_STUDIO_ROOT", OPS.parent / "mutua-studio"))
 
+
+def content_hash(body: dict) -> str:
+    unsigned = {k: v for k, v in body.items() if k != "contentHash"}
+    raw = json.dumps(unsigned, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
 def main() -> int:
     errors = []
     reg_path = JUR / "registry" / "registry.json"
     if not reg_path.exists():
-        print("FAIL missing", reg_path); return 1
+        print("FAIL missing", reg_path)
+        return 1
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     juris = reg.get("jurisdictions") or []
     if len(juris) < 1:
         errors.append("expected at least 1 jurisdiction")
 
-    # No G20 architecture in active registry notes
     blob = json.dumps(reg)
     if "G20" in blob or "g20" in blob:
         errors.append("registry still contains G20 markers")
@@ -26,7 +33,6 @@ def main() -> int:
         for req in ("id", "grade", "leaf_path", "pack"):
             if req not in j:
                 errors.append(f"{j.get('id')}: missing {req}")
-        # Access rule: non-SX must be studio-visible
         if j.get("grade") != "SX":
             pub = j.get("publication") or {}
             if pub.get("visible_in_studio") is False:
@@ -35,7 +41,10 @@ def main() -> int:
                 errors.append(f"{j.get('id')}: published grade hidden from Atlas")
 
         pack_rel = (j.get("pack") or {}).get("path") or ""
-        candidates = [STUDIO / "public" / pack_rel, STUDIO / "web" / "assets" / "jurisdictions" / pack_rel]
+        candidates = [
+            STUDIO / "public" / pack_rel,
+            STUDIO / "web" / "assets" / "jurisdictions" / pack_rel,
+        ]
         if not any(c.exists() for c in candidates):
             errors.append(f"{j.get('id')}: pack missing {pack_rel}")
             continue
@@ -46,6 +55,14 @@ def main() -> int:
         if "G20" in raw or '"g20"' in raw:
             errors.append(f"{j.get('id')}: pack still contains G20")
         body = json.loads(raw)
+        if body.get("leafId") != j.get("id") or body.get("key") != j.get("id"):
+            errors.append(f"{j.get('id')}: leafId/key mismatch")
+        if body.get("schemaVersion") != 1:
+            errors.append(f"{j.get('id')}: incompatible schemaVersion")
+        if not str(body.get("specVersion") or "").startswith("1."):
+            errors.append(f"{j.get('id')}: incompatible Standard version")
+        if body.get("contentHash") != content_hash(body):
+            errors.append(f"{j.get('id')}: computed content hash mismatch")
         if body.get("contentHash") and j.get("pack", {}).get("content_hash"):
             if body["contentHash"] != j["pack"]["content_hash"]:
                 errors.append(f"{j.get('id')}: hash mismatch")
@@ -58,8 +75,46 @@ def main() -> int:
             errors.append(f"{j.get('id')}: pack has empty types (Studio form would be unusable)")
         if body.get("usableInStudio") is False and body.get("grade") != "SX":
             errors.append(f"{j.get('id')}: usableInStudio false for non-SX")
+        manifest_path = path.parent / "manifest.json"
+        if not manifest_path.exists():
+            errors.append(f"{j.get('id')}: missing leaf manifest")
+        else:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            current = next(
+                (v for v in manifest.get("versions", []) if v.get("version") == manifest.get("current")),
+                None,
+            )
+            if manifest.get("leafId") != j.get("id") or not current:
+                errors.append(f"{j.get('id')}: invalid leaf manifest")
+            elif current.get("contentHash") != body.get("contentHash") or current.get("file") != path.name:
+                errors.append(f"{j.get('id')}: manifest does not match pack")
 
-    # No G20 source files
+    qc_entry = next((j for j in juris if j.get("leaf_path") == "CA/QC"), None)
+    if not qc_entry or qc_entry.get("id") != "qc":
+        errors.append("CA/QC: canonical leafId must be qc")
+    qc_options_path = JUR / "CA" / "QC" / "form_options.json"
+    if qc_options_path.exists():
+        qc_options = json.loads(qc_options_path.read_text(encoding="utf-8"))
+        if qc_options.get("schema_version") != "1.0":
+            errors.append("CA/QC: missing form options schema version")
+        inherits = qc_options.get("inherits")
+        if inherits:
+            inherited = (qc_options_path.parent / inherits).resolve()
+            if not inherited.exists():
+                errors.append(f"CA/QC: broken form options inheritance path {inherited}")
+        type_ids = {t.get("id") for t in qc_options.get("cooperative_types", [])}
+        expected_qc_types = {
+            "producteurs",
+            "consommateurs",
+            "travail",
+            "travailleurs_actionnaire",
+            "solidarite",
+        }
+        if type_ids != expected_qc_types:
+            errors.append(f"CA/QC: incomplete legal type catalogue {sorted(type_ids)}")
+        if len(qc_options.get("regions") or []) != 17:
+            errors.append("CA/QC: expected 17 administrative regions")
+
     if (JUR / "G20_REGISTRY.json").exists():
         errors.append("G20_REGISTRY.json still present")
     if (OPS / "scripts" / "generate_g20_runtime.py").exists():
@@ -86,6 +141,7 @@ def main() -> int:
         f"no_monolith no_cosl no_g20 studio_usable"
     )
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
