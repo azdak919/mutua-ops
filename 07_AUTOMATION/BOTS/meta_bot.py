@@ -1,7 +1,7 @@
 """
 meta_bot.py — Watches the watchers (Quis custodiet ipsos custodes?).
 
-Monitors the operational health of all jurisdiction bots in the COOP-OS
+Monitors the operational health of all jurisdiction bots in the Mutua
 repository. This is the audit layer that ensures the monitoring layer
 itself remains functional.
 
@@ -340,7 +340,7 @@ def _find_jurisdiction_leaf_dirs() -> list[Path]:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="COOP-OS meta-bot (watches the watchers)")
+    parser = argparse.ArgumentParser(description="Mutua meta-bot (watches the watchers)")
     parser.add_argument(
         "--max-stale-days",
         type=int,

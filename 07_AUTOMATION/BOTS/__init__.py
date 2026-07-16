@@ -1,4 +1,4 @@
-# COOP-OS Bots
+# Mutua Bots
 #
 # Auto-discovers all *_BOT.md files under 03_JURISDICTIONS/ and processes
 # each jurisdiction independently. Adding a new jurisdiction requires only

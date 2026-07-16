@@ -222,7 +222,7 @@ def check_thresholds(bot_file: Path, org_size: int) -> None:
                 f"Organization size **{org_size}** has crossed the threshold of "
                 f"**{threshold}** for obligation `{obl_id}` under **{law}** ({jurisdiction}).\n\n"
                 f"**Obligation:** {entry.get('obligation', '')}\n\n"
-                f"**COOP-OS impact:** {entry.get('coop_os_impact', '')}\n\n"
+                f"**Mutua impact:** {entry.get('mutua_impact', '')}\n\n"
                 "Please review and update the obligation status in "
                 f"`{bot_file.relative_to(REPO_ROOT)}`."
             ),
@@ -261,7 +261,7 @@ def _parse_thresholds(bot_file: Path) -> list[dict]:
     for line in text.splitlines():
         m = _TABLE_ROW_RE.match(line.strip())
         if m:
-            obl_id, threshold_str, obligation, coop_os_impact = m.groups()
+            obl_id, threshold_str, obligation, mutua_impact = m.groups()
             threshold = int(threshold_str)
             if threshold > 0:
                 results.append(
@@ -269,14 +269,14 @@ def _parse_thresholds(bot_file: Path) -> list[dict]:
                         "id": obl_id,
                         "threshold": threshold,
                         "obligation": obligation.strip(),
-                        "coop_os_impact": coop_os_impact.strip(),
+                        "mutua_impact": mutua_impact.strip(),
                     }
                 )
     return results
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="COOP-OS language compliance bot")
+    parser = argparse.ArgumentParser(description="Mutua language compliance bot")
     parser.add_argument(
         "--org-size",
         type=int,

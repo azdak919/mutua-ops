@@ -1,11 +1,11 @@
 """
-bot_utils.py — Shared utilities for jurisdiction-agnostic COOP-OS bots.
+bot_utils.py — Shared utilities for jurisdiction-agnostic Mutua bots.
 
 Design: zero jurisdiction hardcoding. Every function works with any
 jurisdiction discovered under 03_JURISDICTIONS/**/*_BOT.md.
 
 Top-down rule (see 07_AUTOMATION/TOP_DOWN_ADAPTATION.md):
-  local law > COOP-OS Core intent > jurisdiction module > adopter docs.
+  local law > Mutua Core intent > jurisdiction module > adopter docs.
 Bots adapt local expression; they must not invent cross-jurisdiction mixes
 or silently rewrite Core principles.
 """
@@ -146,7 +146,7 @@ def save_state(bot_file: Path, bot_type: str, state: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 _BROWSER_UA = (
-    "Mozilla/5.0 (compatible; COOP-OS-Bot/1.1; +https://github.com/azdak919/coop-os-draft) "
+    "Mozilla/5.0 (compatible; Mutua-Bot/1.1; +https://github.com/azdak919/mutua) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 
@@ -331,9 +331,9 @@ def generate_rfc(
     # Top-down reminder so human reviewers never treat bot RFCs as Core rewrites
     content += (
         "\n\n---\n\n"
-        "## Hierarchy reminder (COOP-OS top-down)\n\n"
+        "## Hierarchy reminder (Mutua top-down)\n\n"
         "1. **Local statute / public law** always prevails.\n"
-        "2. **COOP-OS Core** (`00_CORE/`) holds universal intent "
+        "2. **Mutua Core** (`00_CORE/`) holds universal intent "
         "(mission, evidence, neutrality, deliberation, reserves).\n"
         "3. **Jurisdiction modules** adapt Core expression to local law — "
         "they do not invent cross-jurisdiction mixes.\n"

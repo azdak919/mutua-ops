@@ -315,7 +315,7 @@ def _render_fr(
 ) -> str:
     major, minor, qualifier = version
     return f"""\
-# COOP-OS — {version_str}
+# Mutua — {version_str}
 
 **Version :** {version_str}
 **Date de publication :** {today}
@@ -401,13 +401,13 @@ uniquement**. Ils ne constituent pas un avis juridique.
 
 ## 7. Attribution
 
-> *« Basé sur le Cooperative OS — Sous licence COSL-1.0 — {maintainer} »*
+> *« Basé sur Mutua — Sous licence COSL-1.0 — {maintainer} »*
 
 *(Réf. : [LICENSE.md](../LICENSE.md), Section 3.1)*
 
 ---
 
-*Ce document fait partie de la version {version_str} du Cooperative OS.
+*Ce document fait partie de la version {version_str} de Mutua.
 Maintenu sous l'autorité du [COSL-1.0](../LICENSE.md).*
 """
 
@@ -426,7 +426,7 @@ def _render_en(
 ) -> str:
     major, minor, qualifier = version
     return f"""\
-# COOP-OS — {version_str}
+# Mutua — {version_str}
 
 **Version:** {version_str}
 **Date:** {today}
@@ -508,13 +508,13 @@ purposes only. They do not constitute legal advice.
 
 ## 7. Attribution
 
-> *"Based on Cooperative OS — Licensed under COSL-1.0 — {maintainer}"*
+> *"Based on Mutua — Licensed under COSL-1.0 — {maintainer}"*
 
 *(Ref.: [LICENSE.md](../LICENSE.md), Section 3.1)*
 
 ---
 
-*This document is part of COOP-OS {version_str}. Governed under [COSL-1.0](../LICENSE.md).*
+*This document is part of Mutua {version_str}. Governed under [COSL-1.0](../LICENSE.md).*
 """
 
 
