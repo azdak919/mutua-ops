@@ -26,7 +26,24 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+
+import os as _os
+_OPS_ROOT = Path(__file__).resolve().parents[1]
+
+def _req_root(env_name: str, default: Path) -> Path:
+    raw = _os.environ.get(env_name)
+    path = Path(raw).expanduser().resolve() if raw else default.resolve()
+    if not path.is_dir():
+        raise SystemExit(f"{env_name} missing or not a directory: {path}")
+    return path
+
+ROOT = _req_root("MUTUA_JURISDICTIONS_ROOT", _OPS_ROOT.parent / "mutua-jurisdictions")
+STUDIO_ROOT = _req_root("MUTUA_STUDIO_ROOT", _OPS_ROOT.parent / "mutua-studio")
+if not (ROOT / "G20_REGISTRY.json").exists():
+    raise SystemExit(f"G20_REGISTRY.json not found under {ROOT}")
+if not (STUDIO_ROOT / "web" / "assets").exists():
+    raise SystemExit(f"Studio assets not found under {STUDIO_ROOT}")
+
 REG_PATH = ROOT / "G20_REGISTRY.json"
 OUT_DIR = STUDIO_ROOT / "web" / "assets" / "jurisdictions"
 TODAY = date.today().isoformat()
@@ -876,7 +893,7 @@ def main() -> int:
     if not args.skip_scaffold:
         r = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "scaffold_g20_jurisdictions.py")],
-            cwd=ROOT,
+            cwd=_OPS_ROOT,
         )
         if r.returncode != 0:
             print("[warn] scaffold script failed", file=sys.stderr)
