@@ -11,59 +11,85 @@ permissions:
   pull-requests: write
 
 jobs:
-  repo-health-bot:
+  repo-health:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout ops
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           path: mutua-ops
-
-      - name: Checkout jurisdictions
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
           path: mutua-jurisdictions
-
-      - name: Checkout spec
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: azdak919/mutua-spec
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
           path: mutua-spec
-
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Configure git
-        run: |
-          git config --global user.name "mutua-ops-bot"
-          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
-
-      - name: Run repository health bot
-        working-directory: mutua-ops
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: pip install requests
+      - env:
           MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
           MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
           MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
-        run: python 07_AUTOMATION/BOTS/repo_health_bot.py
-
-      - name: Open PR on jurisdictions if dirty
-        working-directory: mutua-jurisdictions
+        run: bash mutua-ops/scripts/ci/assert_roots.sh
+      - name: SOUL + path guards
         run: |
-          if git status --porcelain | grep -q .; then
-            branch="bot/repo-health-$(date -u +%Y%m%d)"
-            git checkout -b "$branch"
-            git add -A
-            git commit -m "bot(repo-health): structural updates [$(date -u +%Y-%m-%d)]"
-            git push -u origin "$branch"
-            gh pr create --title "bot(repo-health): structural updates" --body "Automated structural health pass from mutua-ops." || true
-          else
-            echo "No jurisdiction tree changes."
+          set -euo pipefail
+          cmp -s mutua/SOUL.md mutua-spec/SOUL.md
+          pat1='03_JURI'; pat1="${pat1}SDICTIONS"
+          pat2='mutua-'; pat2="${pat2}org"
+          if grep -RIn --include='*.yml' --include='*.py' \
+              -e "$pat1" -e "$pat2" \
+              mutua-ops/.github mutua-ops/scripts mutua-ops/07_AUTOMATION; then
+            echo "::error::forbidden markers"; exit 1
           fi
+      - run: |
+          git config --global user.name "mutua-ops-bot"
+          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
+      - name: Run repo health bot
+        working-directory: mutua-ops
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_ISSUE_REPO: azdak919/mutua-spec
+        run: python 07_AUTOMATION/BOTS/repo_health_bot.py
+      - name: Open structural PRs
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          open_pr() {
+            local dir="$1" repo="$2" title="$3"
+            cd "$GITHUB_WORKSPACE/$dir"
+            if ! git status --porcelain | grep -q . && ! git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+              return 0
+            fi
+            branch="bot/repo-health-$(date -u +%Y%m%d-%H%M)"
+            git checkout -B "$branch"
+            git add -A
+            if git status --porcelain | grep -q .; then
+              git commit -m "bot(repo-health): structural updates [$(date -u +%Y-%m-%d)]"
+            fi
+            if ! git log origin/main..HEAD --oneline | grep -q .; then return 0; fi
+            if [[ "$repo" != "azdak919/mutua-ops" && -z "${MUTUA_BOT_TOKEN:-}" ]]; then
+              echo "::error::MUTUA_BOT_TOKEN required for $repo"; exit 1
+            fi
+            git push -u origin HEAD
+            gh pr create --repo "$repo" --title "$title" --body "Structural health from mutua-ops."
+          }
+          open_pr mutua-jurisdictions azdak919/mutua-jurisdictions "bot(repo-health): jurisdictions structure"
+          open_pr mutua-spec azdak919/mutua-spec "bot(repo-health): standard structure"

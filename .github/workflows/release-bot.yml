@@ -1,55 +1,81 @@
 name: Release Bot
 
 on:
-  # Run after either monitoring bot completes (successful or not — bot checks hash itself)
   workflow_run:
     workflows: ["Concordance Bot", "Language Compliance Bot"]
     types: [completed]
-
-  # Also run when governance documents are pushed directly by a maintainer.
-  # Excludes bot metadata files (_BOT.md, .bot_state/) to avoid redundant runs.
-  push:
-    branches: [main]
-    paths:
-      - '03_JURISDICTIONS/**'
-      - '!03_JURISDICTIONS/**/*_BOT.md'
-      - '!03_JURISDICTIONS/**/.bot_state/**'
-
-  # Allow manual triggering for testing or on-demand releases.
   workflow_dispatch: {}
+  schedule:
+    - cron: "0 9 * * 1"
 
 permissions:
   contents: write
   issues: write
+  pull-requests: write
 
 jobs:
-  release-bot:
+  release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          # Full history needed so git commit works cleanly
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+          path: mutua-ops
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-jurisdictions
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-spec
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          path: mutua-spec
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Configure git identity
-        run: |
-          git config user.name "release-bot"
-          git config user.email "release-bot@users.noreply.github.com"
-
+      - run: pip install requests
+      - env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+        run: bash mutua-ops/scripts/ci/assert_roots.sh
+      - run: |
+          git config --global user.name "mutua-ops-bot"
+          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
       - name: Run release bot
+        working-directory: mutua-ops
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_ISSUE_REPO: azdak919/mutua-jurisdictions
         run: python 07_AUTOMATION/BOTS/release_bot.py
-
-      - name: Push release file and state updates
+      - name: Require releases directory
+        run: test -d mutua-jurisdictions/releases
+      - name: Open PR for release candidates
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          git push origin HEAD
+          set -euo pipefail
+          cd mutua-jurisdictions
+          if ! git status --porcelain | grep -q . && ! git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+            echo "No release changes."; exit 0
+          fi
+          branch="bot/release-$(date -u +%Y%m%d-%H%M)"
+          git checkout -B "$branch"
+          git add -A
+          if git status --porcelain | grep -q .; then
+            git commit -m "bot(release): minor release candidates [$(date -u +%Y-%m-%d)]"
+          fi
+          if ! git log origin/main..HEAD --oneline | grep -q .; then exit 0; fi
+          if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
+            echo "::error::MUTUA_BOT_TOKEN required"; exit 1
+          fi
+          git push -u origin HEAD
+          gh pr create --repo azdak919/mutua-jurisdictions \
+            --title "bot(release): minor release candidates" \
+            --body "Auto **minor** releases. **Human review required** before merge. Pack publish only after green validation."
