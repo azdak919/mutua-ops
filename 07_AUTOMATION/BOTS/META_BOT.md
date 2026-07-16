@@ -63,4 +63,4 @@ on_issue_detected:
 ---
 
 *Global bot configuration for the Mutua meta-bot.
-Maintained under [COSL-1.0](../../LICENSE.md).*
+Maintained under Mutua licensing ([LICENSING.md](https://github.com/azdak919/mutua/blob/main/LICENSING.md)).*
