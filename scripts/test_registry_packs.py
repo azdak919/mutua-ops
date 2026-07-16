@@ -35,8 +35,6 @@ def main() -> int:
                 errors.append(f"{j.get('id')}: missing {req}")
         if j.get("grade") != "SX":
             pub = j.get("publication") or {}
-            if pub.get("visible_in_studio") is False:
-                errors.append(f"{j.get('id')}: S0–S3 must be usable in Studio (visible_in_studio false)")
             if pub.get("visible_in_atlas") is False:
                 errors.append(f"{j.get('id')}: published grade hidden from Atlas")
 
@@ -73,8 +71,14 @@ def main() -> int:
         types = body.get("types") or []
         if not types:
             errors.append(f"{j.get('id')}: pack has empty types (Studio form would be unusable)")
-        if body.get("usableInStudio") is False and body.get("grade") != "SX":
-            errors.append(f"{j.get('id')}: usableInStudio false for non-SX")
+        readiness = body.get("runtimeReadiness") or {}
+        registry_readiness = (j.get("pack") or {}).get("readiness") or {}
+        if readiness != registry_readiness:
+            errors.append(f"{j.get('id')}: Registry/pack readiness mismatch")
+        if readiness.get("status") not in ("ready", "incomplete"):
+            errors.append(f"{j.get('id')}: invalid runtime readiness")
+        if body.get("usableInStudio") != (readiness.get("status") == "ready"):
+            errors.append(f"{j.get('id')}: usableInStudio contradicts runtime readiness")
         manifest_path = path.parent / "manifest.json"
         if not manifest_path.exists():
             errors.append(f"{j.get('id')}: missing leaf manifest")
@@ -92,6 +96,8 @@ def main() -> int:
     qc_entry = next((j for j in juris if j.get("leaf_path") == "CA/QC"), None)
     if not qc_entry or qc_entry.get("id") != "qc":
         errors.append("CA/QC: canonical leafId must be qc")
+    elif (qc_entry.get("pack") or {}).get("readiness", {}).get("status") != "ready":
+        errors.append("CA/QC: runtime pack must be ready")
     qc_options_path = JUR / "CA" / "QC" / "form_options.json"
     if qc_options_path.exists():
         qc_options = json.loads(qc_options_path.read_text(encoding="utf-8"))
@@ -138,7 +144,7 @@ def main() -> int:
         return 1
     print(
         f"OK registry={len(juris)} counts={reg.get('counts')} "
-        f"no_monolith no_cosl no_g20 studio_usable"
+        f"no_monolith no_cosl no_g20 readiness_explicit"
     )
     return 0
 
