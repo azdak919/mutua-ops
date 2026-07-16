@@ -892,7 +892,7 @@ def main() -> int:
 
     if not args.skip_scaffold:
         r = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "scaffold_g20_jurisdictions.py")],
+            [sys.executable, str(_OPS_ROOT / "scripts" / "scaffold_g20_jurisdictions.py")],
             cwd=_OPS_ROOT,
         )
         if r.returncode != 0:
