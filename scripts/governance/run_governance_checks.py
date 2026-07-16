@@ -40,7 +40,7 @@ def main() -> int:
             errors.append(f"invalid schema {s}: {e}")
 
     engine = STUDIO / "web" / "assets" / "governance" / "mutua-governance-engine.js"
-    master = STUDIO / "web" / "assets" / "governance" / "mutua-master-document.js"
+    master = STUDIO / "web" / "assets" / "governance" / "governance-document-assembler.js"
     if not engine.exists():
         errors.append("missing governance engine JS")
     if not master.exists():
@@ -73,7 +73,9 @@ def main() -> int:
             errors.append(f"missing fixture {name}")
 
     # Node runner for scenarios
-    runner = Path(__file__).with_name("run_resilience_node.mjs")
+    runner = Path(__file__).with_name("run_document_assembler_tests.mjs")
+    if not runner.exists():
+        runner = Path(__file__).with_name("run_resilience_node.mjs")
     if runner.exists():
         import subprocess
         r = subprocess.run(
