@@ -48,3 +48,11 @@ python3 07_AUTOMATION/BOTS/repo_health_bot.py --help || true
 - Never auto-merge concordance/templates
 
 See `docs/BOT_GUIDE.md` and `docs/WORK_PACKAGES.md`.
+
+## License and reuse
+
+- **Status file:** [`LICENSE.md`](./LICENSE.md) (no silent relicense)
+- **Historical COSL-1.0 text:** [`LICENSE-COSL-1.0.md`](./LICENSE-COSL-1.0.md)
+- **Matrix (hub):** https://github.com/azdak919/mutua/blob/main/LICENSING.md
+
+Ops bots and CI scripts were part of the unified Mutua project. COSL-1.0 Draft remains the published historical license document. Any software-specific relicense requires an explicit human decision recorded on the hub matrix.
