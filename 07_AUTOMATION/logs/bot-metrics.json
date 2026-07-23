@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-07-23T10:06:50Z",
+  "generated_at": "2026-07-23T10:12:54Z",
   "constitution": "bots-free-under-constitution",
   "kill_switch": false,
   "catalogue": {
@@ -14,25 +14,10 @@
     "depth_base": 8
   },
   "bot_prs": {
-    "open_count": 2,
-    "max_age_hours": 1.2,
-    "avg_age_hours": 1.2,
-    "items": [
-      {
-        "repo": "azdak919/mutua-jurisdictions",
-        "number": 16,
-        "title": "bot(release): minor release candidates",
-        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/16",
-        "head": "bot/release-20260723-0858"
-      },
-      {
-        "repo": "azdak919/mutua-jurisdictions",
-        "number": 14,
-        "title": "bot(concordance): law source updates",
-        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/14",
-        "head": "bot/concordance-20260723-0857"
-      }
-    ]
+    "open_count": 0,
+    "max_age_hours": 0,
+    "avg_age_hours": 0,
+    "items": []
   },
   "notes": [
     "Metrics are proof of the factory loop, not a grade ladder.",

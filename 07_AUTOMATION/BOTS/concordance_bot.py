@@ -2,6 +2,12 @@
 concordance_bot.py — Monitors cooperative/corporate law changes for every
 jurisdiction that has a CONCORDANCE_BOT.md file under MUTUA_JURISDICTIONS_ROOT/.
 
+Focus-group rule (2026-07-23, + client type):
+  - `last_attempt` = bot re-fetched the source (machine).
+  - `last_verified` (human-facing, in CONCORDANCE_BOT.md) advances **only** after
+    a human confirms mapped articles — never on a mere re-fetch or hash drift.
+  - No-change runs must not open PRs or bump verification dates.
+
 Usage:
     python concordance_bot.py
 
@@ -20,7 +26,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from bot_utils import (
-    REPO_ROOT,
     display_rel,
     content_hash,
     create_github_issue,
@@ -54,21 +59,27 @@ def run() -> None:
     changed_paths: list[Path] = []
 
     for bot_file in bot_files:
-        changed = process_jurisdiction(bot_file, changed_paths)
-        if changed:
-            changed_paths.append(bot_file)
+        process_jurisdiction(bot_file, changed_paths)
 
     if changed_paths:
+        # Deduplicate while preserving order
+        unique: list[Path] = []
+        seen: set[str] = set()
+        for p in changed_paths:
+            key = str(p.resolve())
+            if key not in seen:
+                seen.add(key)
+                unique.append(p)
         git_commit_and_push(
-            changed_paths,
-            f"bot({BOT_TYPE.lower()}): update last_verified and state [{date.today()}]",
+            unique,
+            f"bot({BOT_TYPE.lower()}): source drift / baseline [{date.today()}]",
         )
     else:
-        print(f"[{BOT_TYPE}] No changes detected across all jurisdictions.")
+        print(f"[{BOT_TYPE}] No trunk-worthy changes across all jurisdictions.")
 
 
-def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
-    """Process one CONCORDANCE_BOT.md. Returns True if files were updated."""
+def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> None:
+    """Process one CONCORDANCE_BOT.md. Appends paths only when trunk must change."""
     fm = parse_frontmatter(bot_file)
     jurisdiction = fm.get("jurisdiction", "UNKNOWN")
     source_url = normalize_source_url(fm.get("source_url", ""))
@@ -79,47 +90,53 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
 
     if not source_url:
         print(f"  [WARN] No valid source_url in {bot_file}. Skipping.")
-        return False
+        return
 
     page_text = fetch_page_text(source_url)
     today = date.today().isoformat()
     state = load_state(bot_file, BOT_TYPE)
 
     if not page_text:
-        print(f"  [WARN] Could not fetch {source_url}. Recording fetch failure state.")
+        # Machine attempt only — never claim human verification on fetch failure.
+        prev_err = state.get("fetch_error")
         state["last_attempt"] = today
-        state["last_verified"] = state.get("last_verified") or today
         state["fetch_error"] = "fetch_failed"
         state["source_url"] = source_url
-        save_state(bot_file, BOT_TYPE, state)
-        changed_paths.append(_state_file(bot_file))
-        return True
+        if prev_err != "fetch_failed":
+            print(f"  [WARN] Could not fetch {source_url}. Recording new fetch failure.")
+            save_state(bot_file, BOT_TYPE, state)
+            changed_paths.append(_state_file(bot_file))
+        else:
+            print(f"  [WARN] Could not fetch {source_url} (already flagged; no PR noise).")
+        return
 
     new_hash = content_hash(page_text)
     old_hash = state.get("content_hash", "")
     old_algo = int(state.get("hash_algo_version") or 1)
 
-    def _write_ok_state(msg: str) -> None:
-        print(msg)
-        update_bot_file(bot_file, today, law_version)
-        state["content_hash"] = new_hash
-        state["hash_algo_version"] = CONTENT_HASH_ALGO_VERSION
-        state["last_verified"] = today
-        state["last_attempt"] = today
-        state["law_version"] = law_version
-        state["source_url"] = source_url
-        state.pop("fetch_error", None)
-        save_state(bot_file, BOT_TYPE, state)
-
-    if new_hash == old_hash:
-        _write_ok_state(f"  [OK] No change detected for {jurisdiction}.")
-        return True
+    if new_hash == old_hash and old_hash:
+        # Re-fetch OK, no drift — silent. Do not bump last_verified or open a PR.
+        print(f"  [OK] No change for {jurisdiction} (last_attempt not written to trunk).")
+        return
 
     # First hash, or hash algorithm migration — silent rebaseline (no RFC flood)
     if not old_hash or old_algo < CONTENT_HASH_ALGO_VERSION:
         reason = "first hash" if not old_hash else f"hash algo v{old_algo}→v{CONTENT_HASH_ALGO_VERSION}"
-        _write_ok_state(f"  [INIT] Baseline for {jurisdiction} ({reason}) — no RFC.")
-        return True
+        print(f"  [INIT] Baseline for {jurisdiction} ({reason}) — no RFC.")
+        state["content_hash"] = new_hash
+        state["hash_algo_version"] = CONTENT_HASH_ALGO_VERSION
+        state["last_attempt"] = today
+        # Baseline may seed last_verified only when absent (first contact).
+        if not state.get("last_verified"):
+            state["last_verified"] = today
+            update_bot_file(bot_file, today, law_version)
+            changed_paths.append(bot_file)
+        state["law_version"] = law_version
+        state["source_url"] = source_url
+        state.pop("fetch_error", None)
+        save_state(bot_file, BOT_TYPE, state)
+        changed_paths.append(_state_file(bot_file))
+        return
 
     print(f"  [CHANGE] Content hash changed for {jurisdiction}!")
     change_type = infer_law_change_type(old_hash, new_hash, page_text)
@@ -138,19 +155,23 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
             f"(heuristic — confirm manually; pages often mention historical repeals)\n\n"
             "Review the CONCORDANCE registry entries to confirm whether any "
             "mapped articles, roles, processes, member categories, or economic "
-            "mechanisms are affected."
+            "mechanisms are affected.\n\n"
+            "**Note:** the bot does **not** advance human-facing `last_verified` "
+            "until a maintainer confirms the mapped articles (focus-group 2026-07-23)."
         ),
         proposed_solution=(
             f"1. Fetch and review the updated text of **{law}** at {source_url}.\n"
             f"2. Compare each article referenced in `{display_rel(bot_file)}`.\n"
             "3. Update the CONCORDANCE registry rows where the legal text has changed.\n"
-            "4. Update `law_version` and `last_verified` in the CONCORDANCE_BOT.md file.\n"
+            "4. **Only then** update `law_version` and `last_verified` in the "
+            "CONCORDANCE_BOT.md file (human verification stamp).\n"
             "5. If mandatory provisions changed, update dependent governance documents.\n"
-            "6. If this is only site chrome noise, update the hash baseline and close the RFC."
+            "6. If this is only site chrome noise, keep the new hash baseline and close the RFC "
+            "without advancing human `last_verified`."
         ),
         supporting_evidence=(
-            f"Stabilized content hash comparison of {source_url} since "
-            f"{state.get('last_verified', 'unknown')}."
+            f"Stabilized content hash comparison of {source_url}. "
+            f"Prior human last_verified: {state.get('last_verified', 'unknown')}."
         ),
     )
 
@@ -164,23 +185,25 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> bool:
             f"- **Source:** {source_url}\n"
             f"- **Change type:** {change_type}\n"
             f"- **RFC generated:** `{display_rel(rfc_path)}`\n\n"
-            "Please review the RFC and update the CONCORDANCE registry as needed."
+            "Please review the RFC and update the CONCORDANCE registry as needed.\n"
+            "Do **not** treat bot run date as legal verification."
         ),
         labels=labels,
     )
 
+    # Rebaseline hash so the factory does not re-open the same drift forever.
+    # Keep previous last_verified — human still owns that stamp.
     state["content_hash"] = new_hash
     state["hash_algo_version"] = CONTENT_HASH_ALGO_VERSION
-    state["last_verified"] = today
     state["last_attempt"] = today
+    state["pending_human_review"] = True
     state["law_version"] = law_version
     state["source_url"] = source_url
     state.pop("fetch_error", None)
     save_state(bot_file, BOT_TYPE, state)
-    update_bot_file(bot_file, today, law_version)
 
     changed_paths.append(rfc_path)
-    return True
+    changed_paths.append(_state_file(bot_file))
 
 
 def _state_file(bot_file: Path) -> Path:
