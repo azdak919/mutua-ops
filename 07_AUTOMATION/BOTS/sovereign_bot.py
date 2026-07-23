@@ -326,6 +326,16 @@ def main() -> int:
         )
     except Exception as exc:
         print(f"[sovereign] metrics emit skipped: {exc}")
+    # Optional light hygiene report (dry-run unless HYGIENE_APPLY=1)
+    try:
+        subprocess.run(
+            [sys.executable, str(BOTS / "hygiene_bot.py")],
+            cwd=str(OPS),
+            env={**os.environ, "HYGIENE_APPLY": os.environ.get("HYGIENE_APPLY", "0")},
+            check=False,
+        )
+    except Exception as exc:
+        print(f"[sovereign] hygiene skipped: {exc}")
     return 0
 
 

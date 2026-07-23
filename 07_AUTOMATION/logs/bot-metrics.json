@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-07-23T09:59:59Z",
+  "generated_at": "2026-07-23T10:06:50Z",
   "constitution": "bots-free-under-constitution",
   "kill_switch": false,
   "catalogue": {
@@ -14,38 +14,10 @@
     "depth_base": 8
   },
   "bot_prs": {
-    "open_count": 13,
-    "max_age_hours": 1.0,
-    "avg_age_hours": 0.4,
+    "open_count": 2,
+    "max_age_hours": 1.2,
+    "avg_age_hours": 1.2,
     "items": [
-      {
-        "repo": "azdak919/mutua-jurisdictions",
-        "number": 20,
-        "title": "bot(sovereign): complete peer leaves",
-        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/20",
-        "head": "bot/sovereign-mutua-jurisdictions-20260723-095025-29996929330"
-      },
-      {
-        "repo": "azdak919/mutua-jurisdictions",
-        "number": 19,
-        "title": "bot(sovereign): complete peer leaves",
-        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/19",
-        "head": "bot/sovereign-mutua-jurisdictions-20260723-093854-29996150560"
-      },
-      {
-        "repo": "azdak919/mutua-jurisdictions",
-        "number": 18,
-        "title": "bot(sovereign): complete peer leaves",
-        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/18",
-        "head": "bot/sovereign-mutua-jurisdictions-20260723-0936"
-      },
-      {
-        "repo": "azdak919/mutua-jurisdictions",
-        "number": 17,
-        "title": "bot(global): registry/manifest sync",
-        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/17",
-        "head": "bot/global-registry-20260723-0936"
-      },
       {
         "repo": "azdak919/mutua-jurisdictions",
         "number": 16,
@@ -59,55 +31,6 @@
         "title": "bot(concordance): law source updates",
         "url": "https://github.com/azdak919/mutua-jurisdictions/pull/14",
         "head": "bot/concordance-20260723-0857"
-      },
-      {
-        "repo": "azdak919/mutua-studio",
-        "number": 4,
-        "title": "bot(sovereign): peer packs for Studio",
-        "url": "https://github.com/azdak919/mutua-studio/pull/4",
-        "head": "bot/sovereign-mutua-studio-20260723-095025-29996929330"
-      },
-      {
-        "repo": "azdak919/mutua-studio",
-        "number": 3,
-        "title": "bot(sovereign): peer packs for Studio",
-        "url": "https://github.com/azdak919/mutua-studio/pull/3",
-        "head": "bot/sovereign-mutua-studio-20260723-093854-29996150560"
-      },
-      {
-        "repo": "azdak919/mutua-studio",
-        "number": 2,
-        "title": "bot(sovereign): peer packs for Studio",
-        "url": "https://github.com/azdak919/mutua-studio/pull/2",
-        "head": "bot/sovereign-mutua-studio-20260723-0936"
-      },
-      {
-        "repo": "azdak919/mutua-studio",
-        "number": 1,
-        "title": "bot(global): registry and pack sync",
-        "url": "https://github.com/azdak919/mutua-studio/pull/1",
-        "head": "bot/global-runtime-20260723-0936"
-      },
-      {
-        "repo": "azdak919/mutua",
-        "number": 199,
-        "title": "bot(sovereign): hub catalogue peer sync",
-        "url": "https://github.com/azdak919/mutua/pull/199",
-        "head": "bot/sovereign-mutua-20260723-095025-29996929330"
-      },
-      {
-        "repo": "azdak919/mutua",
-        "number": 198,
-        "title": "bot(sovereign): hub catalogue peer sync",
-        "url": "https://github.com/azdak919/mutua/pull/198",
-        "head": "bot/sovereign-mutua-20260723-093854-29996150560"
-      },
-      {
-        "repo": "azdak919/mutua",
-        "number": 197,
-        "title": "bot(sovereign): hub catalogue peer sync",
-        "url": "https://github.com/azdak919/mutua/pull/197",
-        "head": "bot/sovereign-mutua-20260723-0936"
       }
     ]
   },

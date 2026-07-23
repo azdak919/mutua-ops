@@ -1,0 +1,13 @@
+{
+  "bot": "hygiene",
+  "at": "2026-07-23T10:06:46Z",
+  "apply": true,
+  "open_bot_prs_before": 2,
+  "actions": [],
+  "related_bots": {
+    "repo_health_bot": "structure + broken links",
+    "meta_bot": "stale bot state",
+    "sovereign_bot": "peer pack completeness",
+    "hygiene_bot": "PRs/branches m\u00e9nage"
+  }
+}
