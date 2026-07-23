@@ -79,6 +79,10 @@ def main() -> int:
             errors.append(f"{j.get('id')}: invalid runtime readiness")
         if body.get("usableInStudio") != (readiness.get("status") == "ready"):
             errors.append(f"{j.get('id')}: usableInStudio contradicts runtime readiness")
+        if j.get("grade") != "SX" and readiness.get("status") != "ready":
+            errors.append(f"{j.get('id')}: peer leaf must be Studio-ready")
+        if j.get("grade") not in ("peer", "SX", "S0", "S1", "S2", "S3"):
+            errors.append(f"{j.get('id')}: unexpected grade {j.get('grade')}")
         manifest_path = path.parent / "manifest.json"
         if not manifest_path.exists():
             errors.append(f"{j.get('id')}: missing leaf manifest")
