@@ -1,0 +1,100 @@
+name: Founder Guard Bot
+
+# Detect founder-UX regressions and leaf-id / naming drift (focus group rules).
+# Complements hygiene (PR ménage) + sovereign (packs) + repo_health (structure).
+on:
+  schedule:
+    - cron: "15 5 * * *"
+  workflow_dispatch:
+    inputs:
+      open_issue:
+        description: "Open GitHub issue when findings exist"
+        required: false
+        default: "true"
+        type: choice
+        options: ["true", "false"]
+  push:
+    branches: [main]
+    paths:
+      - "07_AUTOMATION/BOTS/founder_guard_bot.py"
+      - "scripts/build_pack_projections.py"
+      - "scripts/build_global_registry_and_packs.py"
+  pull_request:
+    paths:
+      - "07_AUTOMATION/BOTS/**"
+      - "scripts/build_*.py"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: founder-guard-bot
+  cancel-in-progress: true
+
+jobs:
+  founder-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mutua-ops
+
+      - name: Checkout hub (public surface)
+        uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua
+          path: mutua
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Checkout studio
+        uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-studio
+          path: mutua-studio
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Checkout jurisdictions
+        uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          path: mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Constitution kill-switch
+        id: kill
+        env:
+          MUTUA_BOTS_DISABLED: ${{ secrets.MUTUA_BOTS_DISABLED }}
+        run: |
+          paused=0
+          if [ "${MUTUA_BOTS_DISABLED:-}" = "1" ]; then paused=1; fi
+          if [ -f mutua-ops/.github/BOTS_KILL_SWITCH ]; then
+            state=$(tr -d '[:space:]' < mutua-ops/.github/BOTS_KILL_SWITCH | tr '[:lower:]' '[:upper:]')
+            if [ "$state" = "ON" ]; then paused=1; fi
+          fi
+          echo "paused=$paused" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: steps.kill.outputs.paused != '1'
+        with:
+          python-version: "3.12"
+
+      - name: Run founder guard
+        if: steps.kill.outputs.paused != '1'
+        working-directory: mutua-ops
+        env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_HUB_ROOT: ${{ github.workspace }}/mutua
+          MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          FOUNDER_GUARD_APPLY: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.open_issue == 'true')) && '1' || '0' }}
+        run: python3 07_AUTOMATION/BOTS/founder_guard_bot.py
+
+      - name: Upload report
+        if: always() && steps.kill.outputs.paused != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: founder-guard-report
+          path: mutua-ops/07_AUTOMATION/logs/founder-guard-latest.json

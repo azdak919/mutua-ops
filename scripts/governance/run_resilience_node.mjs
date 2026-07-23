@@ -50,12 +50,12 @@ for (const f of files) {
     fails++;
   }
   const modules = G.buildSeparatedDocuments(model, report, {
-    leafId: 'qc', grade: 'S2', contentHash: 'sha256:test', packVersion: '1.2.0',
+    leafId: 'ca-qc', grade: 'peer', contentHash: 'sha256:test', packVersion: '1.2.0',
   });
   const master = M.assembleMasterDocument(modules, {
     lang: 'fr',
     model,
-    packMeta: { leafId: 'qc', grade: 'S2', contentHash: 'sha256:test', packVersion: '1.2.0' },
+    packMeta: { leafId: 'ca-qc', grade: 'peer', contentHash: 'sha256:test', packVersion: '1.2.0' },
   });
   if (!master || !master.blocks || master.blocks.length < 30) {
     console.error(name, 'master document too short', master && master.blocks && master.blocks.length);

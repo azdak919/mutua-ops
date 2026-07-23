@@ -44,11 +44,11 @@ function check(cond, msg) {
 const simple = JSON.parse(readFileSync(join(studio, 'fixtures/governance/fixture-simple-coop.json'), 'utf8'));
 const report = G.runResilience(simple);
 const modules = G.buildSeparatedDocuments(simple, report, {
-  leafId: 'qc', grade: 'S2', contentHash: 'sha256:abc', packVersion: '1.2.0', specVersion: '1.0.0',
+  leafId: 'ca-qc', grade: 'peer', contentHash: 'sha256:abc', packVersion: '1.2.0', specVersion: '1.0.0',
 });
 const master = A.assemble(modules, {
   lang: 'fr', model: simple, packMeta: {
-    leafId: 'qc', grade: 'S2', contentHash: 'sha256:abc', packVersion: '1.2.0',
+    leafId: 'ca-qc', grade: 'peer', contentHash: 'sha256:abc', packVersion: '1.2.0',
   },
   documentStatus: 'design_draft',
   pageFormat: 'letter',
@@ -60,7 +60,7 @@ check(master.sections && master.sections.length >= 15, 'sections count');
 check(/dossier|gouvernance|governance|incorporation/i.test(master.title), 'title');
 check(master.documentStatus === 'design_draft', 'status');
 check(master.meta.packHash === 'sha256:abc', 'hash meta');
-check(master.meta.grade === 'S2', 'grade meta');
+check(master.meta.grade === 'peer', 'grade meta');
 
 // TOC present
 const hasToc = master.blocks.some((b) => b.type === 'toc' && b.items && b.items.length > 10);
@@ -82,7 +82,7 @@ writeFileSync(join(outDir, 'simple-letter-fr.html'), html);
 
 // A4 + EN
 const masterA4 = A.assemble(modules, {
-  lang: 'en', model: simple, packMeta: { leafId: 'on', grade: 'S2', contentHash: 'sha256:on' },
+  lang: 'en', model: simple, packMeta: { leafId: 'ca-on', grade: 'peer', contentHash: 'sha256:on' },
   pageFormat: 'a4', documentStatus: 'validation_draft',
 });
 check(masterA4.pageFormat === 'a4', 'a4');
@@ -92,7 +92,7 @@ writeFileSync(join(outDir, 'simple-a4-en.html'), htmlA4);
 
 // Adopted must not look like draft silently — design_draft must show banner
 const adopted = A.assemble(modules, {
-  lang: 'fr', model: simple, packMeta: { leafId: 'qc', grade: 'S2' },
+  lang: 'fr', model: simple, packMeta: { leafId: 'ca-qc', grade: 'peer' },
   documentStatus: 'adopted',
 });
 const htmlAd = A.treeToHtml(adopted);
@@ -110,10 +110,10 @@ let maxBlocks = 0;
 for (const f of stressFiles) {
   const model = JSON.parse(readFileSync(join(studio, 'fixtures/governance', f), 'utf8'));
   const rep = G.runResilience(model);
-  const mods = G.buildSeparatedDocuments(model, rep, { leafId: 'qc', grade: 'S0', contentHash: 'sha256:s' });
+  const mods = G.buildSeparatedDocuments(model, rep, { leafId: 'ca-qc', grade: 'peer', contentHash: 'sha256:s' });
   for (const pageFormat of ['letter', 'a4']) {
     for (const lang of ['fr', 'en']) {
-      const doc = A.assemble(mods, { lang, model, packMeta: { leafId: 'qc', grade: 'S0' }, pageFormat, documentStatus: 'design_draft' });
+      const doc = A.assemble(mods, { lang, model, packMeta: { leafId: 'ca-qc', grade: 'peer' }, pageFormat, documentStatus: 'design_draft' });
       maxBlocks = Math.max(maxBlocks, doc.blocks.length);
       const h = A.treeToHtml(doc);
       check(!/overflow:\s*hidden/i.test(h), f + ' overflow');
@@ -132,8 +132,8 @@ check(stressFiles.length >= 10, 'stress count ' + stressFiles.length);
 // Estimate pages: ~45 blocks ~ 1 page rough; volume should be large
 const vol = JSON.parse(readFileSync(join(studio, 'fixtures/governance/fixture-stress-volume.json'), 'utf8'));
 const volRep = G.runResilience(vol);
-const volMods = G.buildSeparatedDocuments(vol, volRep, { leafId: 'qc', grade: 'S0', contentHash: 'sha256:v' });
-const volDoc = A.assemble(volMods, { lang: 'fr', model: vol, packMeta: { leafId: 'qc' }, pageFormat: 'letter' });
+const volMods = G.buildSeparatedDocuments(vol, volRep, { leafId: 'ca-qc', grade: 'peer', contentHash: 'sha256:v' });
+const volDoc = A.assemble(volMods, { lang: 'fr', model: vol, packMeta: { leafId: 'ca-qc' }, pageFormat: 'letter' });
 const approxPages = Math.ceil(volDoc.blocks.length / 8);
 check(approxPages >= 20, 'volume large enough blocks=' + volDoc.blocks.length + ' approxPages=' + approxPages);
 // Prefer 100 pages if possible
@@ -173,7 +173,7 @@ for (const leaf of ['qc', 'on', 'mb', 'bc', 'fr']) {
   const d = A.assemble(modules, {
     lang: leaf === 'fr' || leaf === 'qc' ? 'fr' : 'en',
     model: simple,
-    packMeta: { leafId: leaf, grade: leaf === 'fr' ? 'S0' : 'S2', contentHash: 'sha256:' + leaf },
+    packMeta: { leafId: leaf, grade: leaf === 'fr' ? 'S0' : 'peer', contentHash: 'sha256:' + leaf },
   });
   check(d.meta.leafId === leaf, 'leaf ' + leaf);
 }

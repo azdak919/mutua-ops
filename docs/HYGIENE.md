@@ -8,15 +8,35 @@
 | **meta_bot** | Stale / never-run bot state, missing REF |
 | **sovereign_bot** | Peer packs complete, form_options, registry rebuild |
 | **hygiene_bot** | Superseded `bot/*` PRs, orphan branches, report |
+| **founder_guard_bot** | Founder UX regressions + leaf-id / pack naming drift |
 
 ## When to run
 
 - Scheduled: Hygiene Bot daily 04:45 UTC  
+- Scheduled: Founder Guard daily 05:15 UTC  
 - Manual: `HYGIENE_APPLY=1 python3 07_AUTOMATION/BOTS/hygiene_bot.py`  
+- Manual: `python3 07_AUTOMATION/BOTS/founder_guard_bot.py` (exit 1 on errors)  
 - Dry-run: `HYGIENE_APPLY=0` (default in sovereign embed)
+
+## Founder guard (situations « focus group »)
+
+When product surfaces reintroduce fear or naming debt, the bot fails CI and can open an issue:
+
+| Detects | Example |
+|---------|---------|
+| Grade jargon on public HTML/JS | `S0`–`S3` outside anti-grade phrasing |
+| Primary nav leak | `forge.html` / `status.html` / `contribute.html` in `#main-nav` |
+| TechnicalShell label | Founder-facing shell branding |
+| CA short leaf ids | `qc` instead of `ca-qc` (must match `au-nsw` pattern) |
+| Stale pack dirs | `packs/qc/` when `packs/ca-qc/` is canonical |
+| Stale charter redirects | `jur=on` instead of `jur=ca-on` |
+| path_to_key regression | CA special-case short id reintroduced |
+
+Log: `07_AUTOMATION/logs/founder-guard-latest.json`
 
 ## Safety
 
 - Never auto-closes `bot(concordance)` / `bot(release)` / language substance PRs  
 - Only closes superseded structural titles (`bot(sovereign):`, `bot(global): registry…`)  
+- Founder guard **does not** rewrite legal substance; it reports and fails CI  
 - Respects `BOTS_KILL_SWITCH`
