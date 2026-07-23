@@ -31,6 +31,9 @@ When product surfaces reintroduce fear or naming debt, the bot fails CI and can 
 | Stale pack dirs | `packs/qc/` when `packs/ca-qc/` is canonical |
 | Stale charter redirects | `jur=on` instead of `jur=ca-on` |
 | path_to_key regression | CA special-case short id reintroduced |
+| Anxiety / conversion marketing | « Ce qui vous rassure », « sans vous perdre », « Je commence maintenant »… |
+
+**Voice preference (maintainer):** institutional calm, short trust labels (Loi locale / Elle prime toujours), dignified hero — not fear-reassurance or growth-hack CTAs.
 
 Log: `07_AUTOMATION/logs/founder-guard-latest.json`
 

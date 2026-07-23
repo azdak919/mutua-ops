@@ -54,10 +54,21 @@ GRADE_ALLOW_RE = re.compile(
     re.I,
 )
 
-TECH_SHELL_RE = re.compile(r"TechnicalShell|machine.?king|BOTS_KILL_SWITCH", re.I)
+TECH_SHELL_RE = re.compile(r"TechnicalShell", re.I)
 
 # Primary nav must not list these for founders
 NAV_FORBIDDEN = ("forge.html", "status.html", "contribute.html")
+
+# Voice: institutional calm — not conversion / anxiety marketing
+# (from maintainer feedback: prefer original short trust + dignified hero)
+ANXIETY_MARKETING_RE = re.compile(
+    r"Ce qui vous rassure|sans vous perdre|Passez de l.idée au dossier|"
+    r"Vous hésitez encore|Je commence maintenant|soirée de fondateurs|"
+    r"piège hiérarchique|Votre loi d.first|Votre loi d’abord|"
+    r"esprit Mondragon|Impact collectif|grappes socio-économiques|"
+    r"catalogue prêt pour démarrer|n.en ont pas besoin pour créer",
+    re.I,
+)
 
 CA_SHORT = frozenset({"qc", "on", "mb", "bc", "ab", "sk", "fed"})
 CA_CANONICAL = {s: f"ca-{s}" for s in CA_SHORT}
@@ -138,10 +149,21 @@ def check_public_copy(findings: list[dict]) -> None:
                     break
 
             if path.suffix.lower() == ".html" and TECH_SHELL_RE.search(text):
-                # BOTS_KILL_SWITCH only forbidden on non-forge status if in hero
-                if "TechnicalShell" in text:
+                findings.append(
+                    finding("technical_shell_label", rel, "TechnicalShell visible on page")
+                )
+
+            # Anxiety / conversion marketing on public HTML (maintainer voice preference)
+            if path.suffix.lower() == ".html" and "FOCUS-GROUP" not in path.name:
+                mkt = ANXIETY_MARKETING_RE.search(text)
+                if mkt:
                     findings.append(
-                        finding("technical_shell_label", rel, "TechnicalShell visible on page")
+                        finding(
+                            "anxiety_marketing_copy",
+                            rel,
+                            f"Prefer institutional calm voice; found: «{mkt.group(0)}»",
+                            severity="warning",
+                        )
                     )
 
             # Primary nav leak
