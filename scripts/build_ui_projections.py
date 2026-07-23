@@ -77,6 +77,8 @@ def main() -> int:
                 "maintainer_status": item.get("maintainer_status"),
                 "source_url": item.get("source_url"),
                 "readiness": ((item.get("pack") or {}).get("readiness") or {}).get("status", "unknown"),
+                "depth_signal": (item.get("pack") or {}).get("depth_signal"),
+                "source_url": item.get("source_url") or "",
                 "repository": "mutua-jurisdictions",
             }
             for item in jurisdictions
