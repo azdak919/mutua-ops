@@ -566,5 +566,6 @@ def git_commit_and_push(paths: list[Path], message: str) -> None:
         if result.returncode == 0:
             print(f"[GIT] Nothing to commit in {root}.")
             continue
-        subprocess.run(["git", "-C", str(root), "commit", "-m", message], check=True)
+        # -s adds Signed-off-by for DCO checks on bot PRs
+        subprocess.run(["git", "-C", str(root), "commit", "-s", "-m", message], check=True)
 

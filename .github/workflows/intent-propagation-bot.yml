@@ -90,7 +90,7 @@ jobs:
             git checkout -B "$branch"
             git add -A
             if git status --porcelain | grep -q .; then
-              git commit -m "bot(intent): propagation proposals [$(date -u +%Y-%m-%d)]"
+              git commit -s -m "bot(intent): propagation proposals [$(date -u +%Y-%m-%d)]"
             fi
             if git log origin/main..HEAD --oneline | grep -q .; then
               if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
@@ -107,7 +107,7 @@ jobs:
             branch="bot/intent-state-$(date -u +%Y%m%d-%H%M)"
             git checkout -B "$branch"
             git add -A
-            git commit -m "bot(intent): baseline state [$(date -u +%Y-%m-%d)]" || true
+            git commit -s -m "bot(intent): baseline state [$(date -u +%Y-%m-%d)]" || true
             if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
               git push -u origin HEAD
               gh pr create --repo azdak919/mutua-ops --title "bot(intent): baseline state" --body "Intent state update." || true

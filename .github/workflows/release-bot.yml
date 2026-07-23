@@ -79,7 +79,7 @@ jobs:
           git checkout -B "$branch"
           git add -A
           if git status --porcelain | grep -q .; then
-            git commit -m "bot(release): minor release candidates [$(date -u +%Y-%m-%d)]"
+            git commit -s -m "bot(release): minor release candidates [$(date -u +%Y-%m-%d)]"
           fi
           if ! git log origin/main..HEAD --oneline | grep -q .; then exit 0; fi
           if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then

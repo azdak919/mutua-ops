@@ -92,7 +92,7 @@ jobs:
             git checkout -B "$branch"
             git add -A
             if git status --porcelain | grep -q .; then
-              git commit -m "bot(repo-health): structural updates [$(date -u +%Y-%m-%d)]"
+              git commit -s -m "bot(repo-health): structural updates [$(date -u +%Y-%m-%d)]"
             fi
             if ! git log origin/main..HEAD --oneline | grep -q .; then return 0; fi
             if [[ "$repo" != "azdak919/mutua-ops" && -z "${MUTUA_BOT_TOKEN:-}" ]]; then
