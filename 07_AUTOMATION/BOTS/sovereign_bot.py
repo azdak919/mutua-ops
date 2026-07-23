@@ -242,6 +242,44 @@ def main() -> int:
     hub_paths = sync_hub_registry()
     print(f"[sovereign] hub sync={len(hub_paths)}")
 
+    # Audit log (tutelage): machines propose structure; humans merge substance
+    audit_dir = OPS / "07_AUTOMATION" / "logs"
+    audit_dir.mkdir(parents=True, exist_ok=True)
+    audit = {
+        "bot": "sovereign",
+        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "model": "peer",
+        "tutelage": {
+            "may_change": [
+                "form_options structural fields",
+                "lexicon defaults",
+                "pack rebuild",
+                "registry catalogue",
+            ],
+            "must_not_auto_merge": [
+                "jurisdiction legal substance (CONCORDANCE, REFERENCE_LEGALE, STATUTS)",
+                "SOUL.md",
+                "stewardship covenant",
+            ],
+            "delivery": "pull requests only — never force-push main on substance",
+        },
+        "leaves_touched": len(all_changed),
+        "hub_files": [str(x) for x in hub_paths],
+    }
+    audit_path = audit_dir / f"sovereign-{today()}.json"
+    # append-safe daily log
+    prior = []
+    if audit_path.exists():
+        try:
+            prior = json.loads(audit_path.read_text(encoding="utf-8"))
+            if not isinstance(prior, list):
+                prior = [prior]
+        except Exception:
+            prior = []
+    prior.append(audit)
+    audit_path.write_text(json.dumps(prior, indent=2) + "\n", encoding="utf-8")
+    print(f"[sovereign] audit {audit_path}")
+
     # Commit leaf form_options + state (workflows open PRs; local may commit)
     if os.environ.get("SOVEREIGN_COMMIT", "1") == "1" and all_changed:
         try:
