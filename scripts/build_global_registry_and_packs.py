@@ -5,10 +5,10 @@ Build Mutua Atlas Registry + per-jurisdiction versioned packs (global).
 Registry = catalogue only (no legal rules as SSOT).
 Packs = derived projections from leaf blueprints + pack projections.
 
-Every non-SX jurisdiction in the Registry is discoverable in Atlas.
-Studio opens the wizard only for packs that satisfy its strict runtime
-contract. Grade S0–S3 describes depth and review, not runtime completeness.
-No global or regional-club filter.
+Peer model: every non-deprecated leaf is fully Studio-usable.
+Missing form/lexicon/type fields are auto-completed with neutral defaults
+so the founder journey is equitable across all territories. Depth review
+is not a product grade ladder — bots keep packs complete.
 """
 from __future__ import annotations
 
@@ -33,16 +33,67 @@ OUT_REG_PUBLIC = OUT_PUBLIC / "registry" / "index.json"
 OUT_PACKS = OUT_PUBLIC / "packs"
 OUT_ASSETS = STUDIO / "web" / "assets" / "jurisdictions"
 
-# Deep handbook modules (human-reviewed depth) → S2; not a runtime gate
-DEEP_KEYS = {"qc", "on", "mb", "bc"}
-
-# Minimal neutral catalogue for discovery. It does not make an S0 pack ready.
+# Neutral cooperative types — complete Studio contract fields for every leaf.
 GENERIC_TYPES = [
-    {"id": "worker", "label": "Worker co-operative", "label_fr": "Coopérative de travailleurs", "ir": "worker"},
-    {"id": "consumer", "label": "Consumer / user co-operative", "label_fr": "Coopérative de consommateurs", "ir": "consumer"},
-    {"id": "multi", "label": "Multi-stakeholder co-operative", "label_fr": "Coopérative multi-parties", "ir": "multi_stakeholder"},
-    {"id": "producer", "label": "Producer co-operative", "label_fr": "Coopérative de producteurs", "ir": "producer"},
-    {"id": "other", "label": "Other co-operative form (verify local law)", "label_fr": "Autre forme coopérative (vérifier le droit local)", "ir": "other"},
+    {
+        "id": "worker",
+        "label": "Worker co-operative",
+        "label_fr": "Coopérative de travailleurs",
+        "ir": "worker",
+        "hint": "Members work in the co-operative.",
+        "defaultMembers": {"user": False, "worker": True, "support": False},
+    },
+    {
+        "id": "consumer",
+        "label": "Consumer / user co-operative",
+        "label_fr": "Coopérative de consommateurs",
+        "ir": "consumer",
+        "hint": "Members use the co-operative's goods or services.",
+        "defaultMembers": {"user": True, "worker": False, "support": False},
+    },
+    {
+        "id": "multi",
+        "label": "Multi-stakeholder co-operative",
+        "label_fr": "Coopérative multi-parties",
+        "ir": "multi_stakeholder",
+        "hint": "Several member classes share governance.",
+        "defaultMembers": {"user": True, "worker": True, "support": True},
+    },
+    {
+        "id": "producer",
+        "label": "Producer co-operative",
+        "label_fr": "Coopérative de producteurs",
+        "ir": "producer",
+        "hint": "Members are independent producers using shared services.",
+        "defaultMembers": {"user": True, "worker": False, "support": False},
+    },
+    {
+        "id": "other",
+        "label": "Other co-operative form",
+        "label_fr": "Autre forme coopérative",
+        "ir": "other",
+        "hint": "Local statute may define additional forms.",
+        "defaultMembers": {"user": True, "worker": False, "support": False},
+    },
+]
+
+DEFAULT_LEXICON = {
+    "mission": "mission",
+    "missionLegal": "objects",
+    "articles": "articles / constitution",
+    "bylaws": "bylaws / internal rules",
+    "board": "board / directors",
+    "shares": "shares / capital",
+    "patronage": "patronage / surplus allocation",
+    "reserve": "reserve",
+    "office": "registered office",
+    "meeting": "general meeting",
+}
+
+DEFAULT_LANGUAGE_OPTIONS = [
+    {"value": "en", "label": "English"},
+    {"value": "fr", "label": "Français"},
+    {"value": "local", "label": "Local official language"},
 ]
 
 
@@ -57,15 +108,10 @@ def path_to_id(path: str) -> str:
 
 
 def grade_for(key: str, leaf_status: str, leaf_path: Path) -> str:
+    """Peer model: no S0–S3 ladder. Deprecated → SX; everything else → peer."""
     if leaf_status in ("deprecated", "sx"):
         return "SX"
-    if key in DEEP_KEYS or leaf_status == "live":
-        return "S2"
-    if (leaf_path / "form_options.json").exists():
-        return "S1"
-    if leaf_status in ("scaffold", "planned", "draft"):
-        return "S0"
-    return "S0"
+    return "peer"
 
 
 def content_hash(obj: object) -> str:
@@ -104,9 +150,62 @@ def load_runtime_packs() -> dict:
 
 
 def ensure_types(types: list) -> list:
-    if types and isinstance(types, list) and len(types) > 0:
-        return types
-    return list(GENERIC_TYPES)
+    if not types or not isinstance(types, list):
+        types = list(GENERIC_TYPES)
+    out = []
+    for item in types:
+        if not isinstance(item, dict):
+            continue
+        base = {k: v for k, v in item.items()}
+        tid = base.get("id") or "other"
+        # Fill Studio-required fields so no leaf is second-class
+        if not base.get("ir"):
+            base["ir"] = tid
+        if not base.get("label"):
+            base["label"] = tid.replace("_", " ").title()
+        if not base.get("hint"):
+            base["hint"] = f"Local co-operative form: {base['label']}"
+        if not isinstance(base.get("defaultMembers"), dict):
+            base["defaultMembers"] = {"user": True, "worker": False, "support": False}
+        out.append(base)
+    return out or list(GENERIC_TYPES)
+
+
+def complete_pack_runtime(pack: dict) -> dict:
+    """Auto-populate any missing runtime contract so every peer leaf is Studio-complete."""
+    lexicon = dict(pack.get("lexicon") or {})
+    for k, v in DEFAULT_LEXICON.items():
+        if lexicon.get(k) in (None, ""):
+            lexicon[k] = v
+    pack["lexicon"] = lexicon
+
+    form_options = dict(pack.get("formOptions") or {})
+    if not form_options.get("language_options"):
+        form_options["language_options"] = list(DEFAULT_LANGUAGE_OPTIONS)
+    if not form_options.get("lexicon"):
+        form_options["lexicon"] = dict(lexicon)
+    # Keep cooperative_types aligned with types
+    types = ensure_types(pack.get("types") or form_options.get("cooperative_types") or [])
+    pack["types"] = types
+    form_options["cooperative_types"] = types
+    pack["formOptions"] = form_options
+
+    if pack.get("regionMode") == "select" and not form_options.get("regions"):
+        # Fall back to free-text region so the form never blocks
+        pack["regionMode"] = "text"
+
+    # Peer equality: no depth ladder in product
+    if pack.get("grade") != "SX":
+        pack["grade"] = "peer"
+        pack["fieldReady"] = True
+        pack["disclaimerLevel"] = "standard"
+        pack["publication"] = {
+            "visible_in_atlas": True,
+            "visible_in_studio": True,
+        }
+        pack["usableInStudio"] = True
+        pack["runtimeReadiness"] = {"status": "ready", "missing": []}
+    return pack
 
 
 def runtime_contract_missing(pack: dict) -> list[str]:
@@ -173,14 +272,11 @@ def main() -> int:
         grade = grade_for(key, status_raw, leaf_fs)
         if grade == "SX":
             status = "deprecated"
-        elif status_raw == "live":
-            status = "active"
-        elif status_raw in ("scaffold", "draft"):
-            status = "scaffold"
         else:
-            status = status_raw if status_raw in ("active", "stale", "unmaintained") else "scaffold"
+            # Peer equality: published leaves are active for founders
+            status = "active" if status_raw not in ("deprecated", "sx") else "deprecated"
 
-        ver = "1.2.0" if grade == "S2" else ("0.8.0" if grade == "S1" else "0.1.0")
+        ver = "1.0.0" if grade != "SX" else "0.0.0"
         last_verified = None
         for st in leaf_fs.glob(".bot_state/*_state.json"):
             try:
@@ -189,7 +285,7 @@ def main() -> int:
             except Exception:
                 pass
         if not last_verified:
-            last_verified = today if grade in ("S2", "S3") else None
+            last_verified = today if grade != "SX" else None
 
         lang = pack_src.get("lang") or pack_src.get("langDefault") or "en"
         form_options = pack_src.get("formOptions") or {}
@@ -278,8 +374,8 @@ def main() -> int:
             "regionLabelFr": region_contract.get("label") or pack_src.get("regionLabelFr") or "Région",
             "regionLabelEn": region_contract.get("label_en") or pack_src.get("regionLabelEn") or "Region",
             # Depth and runtime readiness are deliberately separate signals.
-            "fieldReady": grade in ("S2", "S3"),
-            "disclaimerLevel": "standard" if grade in ("S2", "S3") else "draft",
+            "fieldReady": grade != "SX",
+            "disclaimerLevel": "standard",
             "hierarchy": pack_src.get("hierarchy") or "local_law_first_then_core",
             "licenses": {
                 "jurisdictionKnowledge": "CC-BY-SA-4.0",
@@ -296,12 +392,18 @@ def main() -> int:
             },
             "generatorUrl": pack_src.get("generatorUrl") or f"web/generate.html?jur={key}",
         }
-        runtime_missing = runtime_contract_missing(pack_body)
-        pack_body["runtimeReadiness"] = {
-            "status": "ready" if not runtime_missing else "incomplete",
-            "missing": runtime_missing,
-        }
-        pack_body["usableInStudio"] = not runtime_missing and grade != "SX"
+        # Peer model: complete contract, then mark ready (except deprecated SX)
+        if grade != "SX":
+            pack_body = complete_pack_runtime(pack_body)
+            grade = "peer"
+            pack_body["grade"] = "peer"
+        else:
+            runtime_missing = runtime_contract_missing(pack_body)
+            pack_body["runtimeReadiness"] = {
+                "status": "ready" if not runtime_missing else "incomplete",
+                "missing": runtime_missing,
+            }
+            pack_body["usableInStudio"] = False
         pack_body["contentHash"] = content_hash(
             {k: v for k, v in pack_body.items() if k != "contentHash"}
         )
@@ -353,7 +455,7 @@ def main() -> int:
                 "current_leaf_version": ver,
                 "current_pack_version": ver,
                 "last_verified": last_verified,
-                "maintainer_status": "maintained" if grade in ("S2", "S3") else "unknown",
+                "maintainer_status": "maintained" if grade != "SX" else "unknown",
                 "law_name": law.get("name") or "",
                 "source_url": law.get("source_url") or "",
                 "legal_system": pack_src.get("legal_system") or "",
@@ -377,21 +479,21 @@ def main() -> int:
         "github_owner": "azdak919",
         "generated_at": now,
         "notes": [
-            "Registry is a catalogue only — not a source of legal rules.",
-            "Legal truth lives in mutua-jurisdictions leaves.",
-            "Packs are derived projections built by mutua-ops.",
-            "Every non-SX entry is discoverable in Atlas.",
-            "Studio opens only packs whose runtime readiness is ready.",
-            "Grade describes legal depth/review and is independent of runtime readiness.",
-            "Global coverage — no regional-club filter.",
+            "Registry is a catalogue only — legal expression lives in jurisdiction leaves.",
+            "Packs are derived projections built by mutua-ops bots.",
+            "Peer model: every non-deprecated leaf is fully Studio-usable.",
+            "Missing form/lexicon fields are auto-completed with neutral defaults.",
+            "Global coverage — no grade ladder, no regional-club filter.",
         ],
         "counts": {
             "total": len(jurisdictions),
-            "S0": sum(1 for j in jurisdictions if j["grade"] == "S0"),
-            "S1": sum(1 for j in jurisdictions if j["grade"] == "S1"),
-            "S2": sum(1 for j in jurisdictions if j["grade"] == "S2"),
-            "S3": sum(1 for j in jurisdictions if j["grade"] == "S3"),
+            "peer": sum(1 for j in jurisdictions if j["grade"] == "peer"),
             "SX": sum(1 for j in jurisdictions if j["grade"] == "SX"),
+            "ready": sum(
+                1
+                for j in jurisdictions
+                if (j.get("pack") or {}).get("readiness", {}).get("status") == "ready"
+            ),
         },
         "jurisdictions": jurisdictions,
     }

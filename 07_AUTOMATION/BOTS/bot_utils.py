@@ -112,6 +112,59 @@ def discover_bot_files(bot_type: str) -> list[Path]:
     return sorted(JURISDICTIONS_DIR.glob(pattern))
 
 
+def list_jurisdiction_leaves() -> list[str]:
+    """Return slash-paths for every jurisdiction leaf under MUTUA_JURISDICTIONS_ROOT.
+
+    A leaf is a directory that contains at least one of:
+    REFERENCE_LEGALE.md, CONCORDANCE.md, form_options.json, BLUEPRINT.json, REF/
+    Excludes TEMPLATE, PROMPTS, registry, releases, LICENSES, .git, etc.
+    """
+    skip_names = {
+        "TEMPLATE",
+        "PROMPTS",
+        "registry",
+        "releases",
+        "LICENSES",
+        "docs",
+        ".git",
+        ".github",
+        "node_modules",
+    }
+    markers = (
+        "REFERENCE_LEGALE.md",
+        "CONCORDANCE.md",
+        "form_options.json",
+        "BLUEPRINT.json",
+        "STATUTS_TYPE.md",
+    )
+    leaves: list[str] = []
+    base = JURISDICTIONS_DIR.resolve()
+    for path in sorted(base.rglob("*")):
+        if not path.is_dir():
+            continue
+        if any(part in skip_names or part.startswith(".") for part in path.relative_to(base).parts):
+            continue
+        if path.name in skip_names:
+            continue
+        if not any((path / m).exists() for m in markers) and not (path / "REF").is_dir():
+            continue
+        # Prefer deepest leaves only (skip pure country folders that only hold children)
+        rel = path.relative_to(base).as_posix()
+        child_leaves = [
+            c
+            for c in path.iterdir()
+            if c.is_dir()
+            and not c.name.startswith(".")
+            and (
+                any((c / m).exists() for m in markers) or (c / "REF").is_dir()
+            )
+        ]
+        if child_leaves and not any((path / m).exists() for m in markers):
+            continue
+        leaves.append(rel)
+    return leaves
+
+
 # ---------------------------------------------------------------------------
 # Frontmatter parsing
 # ---------------------------------------------------------------------------

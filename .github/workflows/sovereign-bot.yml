@@ -1,0 +1,103 @@
+name: Sovereign Bot
+
+# Bot to rule them all — keep every territory fully Studio-usable.
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch: {}
+  workflow_run:
+    workflows: ["Concordance Bot", "Language Compliance Bot", "Global Runtime Sync"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sovereign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mutua-ops
+      - name: Require MUTUA_BOT_TOKEN for private sibling repos
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+        run: |
+          if [ -z "${MUTUA_BOT_TOKEN}" ]; then
+            echo "::error::Secret MUTUA_BOT_TOKEN is not set on mutua-ops."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
+          path: mutua-jurisdictions
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-spec
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
+          path: mutua-spec
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-studio
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
+          path: mutua-studio
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
+          path: mutua
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
+          MUTUA_HUB_ROOT: ${{ github.workspace }}/mutua
+        run: bash mutua-ops/scripts/ci/assert_roots.sh
+      - run: |
+          git config --global user.name "mutua-ops-bot"
+          git config --global user.email "mutua-ops-bot@users.noreply.github.com"
+      - name: Run sovereign bot
+        working-directory: mutua-ops
+        env:
+          MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
+          MUTUA_HUB_ROOT: ${{ github.workspace }}/mutua
+          SOVEREIGN_COMMIT: "0"
+        run: python3 07_AUTOMATION/BOTS/sovereign_bot.py
+      - name: Open PRs for peer-complete packs
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y%m%d-%H%M)
+          open_pr() {
+            local dir="$1" repo="$2" title="$3"
+            cd "$GITHUB_WORKSPACE/$dir"
+            if ! git status --porcelain | grep -q .; then
+              echo "No changes in $dir"
+              return 0
+            fi
+            branch="bot/sovereign-${dir}-${stamp}"
+            git checkout -B "$branch"
+            git add -A
+            git commit -s -m "bot(sovereign): peer equity packs [${stamp:0:8}]" || true
+            if ! git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
+              return 0
+            fi
+            git push -u origin HEAD
+            gh pr create --repo "$repo" --title "$title" \
+              --body "Sovereign bot: every non-deprecated territory is fully Studio-usable (peer model). Auto-completed form/lexicon defaults; registry rebuilt." || true
+          }
+          open_pr mutua-jurisdictions azdak919/mutua-jurisdictions "bot(sovereign): complete peer leaves"
+          open_pr mutua-studio azdak919/mutua-studio "bot(sovereign): peer packs for Studio"
+          open_pr mutua azdak919/mutua "bot(sovereign): hub catalogue peer sync"
