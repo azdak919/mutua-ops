@@ -1,0 +1,125 @@
+name: Bot automerge (structure only)
+
+# Free under constitution: structure PRs auto-merge; substance never.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.head.repo.full_name }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  structural-automerge:
+    if: >
+      github.event.pull_request.draft == false &&
+      startsWith(github.event.pull_request.head.ref, 'bot/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kill-switch
+        env:
+          MUTUA_BOTS_DISABLED: ${{ secrets.MUTUA_BOTS_DISABLED }}
+        run: |
+          if [ "${MUTUA_BOTS_DISABLED:-}" = "1" ]; then
+            echo "MUTUA_BOTS_DISABLED=1 — skip automerge"
+            exit 0
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Classify paths
+        id: classify
+        env:
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          BASE="${{ github.event.pull_request.base.sha }}"
+          HEAD="${{ github.event.pull_request.head.sha }}"
+          mapfile -t FILES < <(git diff --name-only "$BASE...$HEAD" || true)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "empty=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "files:"
+          printf '  %s\n' "${FILES[@]}"
+
+          block=0
+          for f in "${FILES[@]}"; do
+            case "$f" in
+              *CONCORDANCE.md|*REFERENCE_LEGALE.md|*STATUTS_TYPE.md|*LEXIQUE.md|*REGLEMENT*)
+                echo "BLOCK substance: $f"; block=1 ;;
+              SOUL.md|*/SOUL.md|MUTUA-STEWARDSHIP*|TRADEMARKS*|STEWARDS.md|*/STEWARDS.md)
+                echo "BLOCK constitution: $f"; block=1 ;;
+            esac
+          done
+
+          allow=1
+          for f in "${FILES[@]}"; do
+            case "$f" in
+              */form_options.json|form_options.json) ;;
+              */.bot_state/*|.bot_state/*) ;;
+              registry/*|*/registry/*) ;;
+              */packs/*|packs/*|public/packs/*|web/assets/jurisdictions/*) ;;
+              */registry.json|*packs-manifest.json|*hub-index.json) ;;
+              assets/data/*|*/assets/data/*) ;;
+              07_AUTOMATION/logs/*|RUNTIME_MANIFEST.json|*/RUNTIME_MANIFEST.json) ;;
+              *.json) 
+                # json ok if not under blocked names already
+                ;;
+              *)
+                # unknown path → require human
+                echo "HUMAN required (not on allowlist): $f"
+                allow=0
+                ;;
+            esac
+          done
+
+          if [ "$block" = "1" ]; then
+            echo "decision=human-substance" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$allow" != "1" ]; then
+            echo "decision=human-unknown-paths" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "decision=automerge" >> "$GITHUB_OUTPUT"
+
+      - name: Label and merge
+        if: steps.classify.outputs.decision == 'automerge'
+        env:
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PR="${{ github.event.pull_request.number }}"
+          gh pr edit "$PR" --add-label "bot-structural" 2>/dev/null || \
+            gh label create "bot-structural" --description "Auto-mergeable structure" --color "0E8A16" 2>/dev/null || true
+          gh pr edit "$PR" --add-label "bot-structural" 2>/dev/null || true
+          # Enable auto-merge or merge when green
+          gh pr merge "$PR" --auto --squash --delete-branch || \
+            gh pr merge "$PR" --squash --delete-branch || \
+            echo "::warning::merge deferred (checks pending or protected branch)"
+
+      - name: Comment when human required
+        if: steps.classify.outputs.decision == 'human-substance' || steps.classify.outputs.decision == 'human-unknown-paths'
+        env:
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          PR="${{ github.event.pull_request.number }}"
+          DECISION="${{ steps.classify.outputs.decision }}"
+          gh pr comment "$PR" --body "$(cat <<EOF
+          ## Bots free under constitution
+
+          This PR needs a **human** ($DECISION).
+
+          - Structure-only paths may auto-merge.
+          - Legal substance / SOUL / stewardship never auto-merge.
+
+          See mutua-ops/docs/BOTS-CONSTITUTION.md
+          EOF
+          )" || true

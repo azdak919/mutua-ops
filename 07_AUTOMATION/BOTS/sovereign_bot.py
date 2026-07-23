@@ -226,7 +226,19 @@ def sync_hub_registry() -> list[Path]:
     return [dest, status_path]
 
 
+def kill_switch_engaged() -> bool:
+    if os.environ.get("MUTUA_BOTS_DISABLED") == "1":
+        return True
+    flag = OPS / ".github" / "BOTS_KILL_SWITCH"
+    if flag.exists() and flag.read_text(encoding="utf-8").strip().upper() == "ON":
+        return True
+    return False
+
+
 def main() -> int:
+    if kill_switch_engaged():
+        print("[sovereign] KILL SWITCH ON — factory paused (constitution emergency brake)")
+        return 0
     print(f"[sovereign] JUR={JURISDICTIONS_DIR}")
     leaves = list_jurisdiction_leaves()
     print(f"[sovereign] leaves={len(leaves)}")
@@ -303,6 +315,16 @@ def main() -> int:
         print("[sovereign] still incomplete:", not_ready[:20], file=sys.stderr)
         return 1
     print("[sovereign] OK — all peer territories Studio-ready")
+    # Public factory metrics (proof over sermons)
+    try:
+        subprocess.run(
+            [sys.executable, str(OPS / "scripts" / "emit_bot_metrics.py")],
+            cwd=str(OPS),
+            env=os.environ.copy(),
+            check=False,
+        )
+    except Exception as exc:
+        print(f"[sovereign] metrics emit skipped: {exc}")
     return 0
 
 

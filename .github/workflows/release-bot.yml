@@ -20,7 +20,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: mutua-ops
+
+      - name: Constitution kill-switch
+        id: kill
+        env:
+          MUTUA_BOTS_DISABLED: ${{ secrets.MUTUA_BOTS_DISABLED }}
+        run: |
+          paused=0
+          if [ "${MUTUA_BOTS_DISABLED:-}" = "1" ]; then paused=1; fi
+          if [ -f mutua-ops/.github/BOTS_KILL_SWITCH ]; then
+            state=$(tr -d '[:space:]' < mutua-ops/.github/BOTS_KILL_SWITCH | tr '[:lower:]' '[:upper:]')
+            if [ "$state" = "ON" ]; then paused=1; fi
+          fi
+          echo "paused=$paused" >> "$GITHUB_OUTPUT"
+          if [ "$paused" = "1" ]; then
+            echo "Bot factory KILL SWITCH engaged — factory paused (emergency brake)."
+          fi
+
       - name: Require MUTUA_BOT_TOKEN for private sibling repos
+        if: steps.kill.outputs.paused != '1'
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
         run: |
@@ -31,16 +49,19 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
+        if: steps.kill.outputs.paused != '1'
         with:
           repository: azdak919/mutua-jurisdictions
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-jurisdictions
       - uses: actions/checkout@v4
+        if: steps.kill.outputs.paused != '1'
         with:
           repository: azdak919/mutua-spec
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-spec
       - uses: actions/setup-python@v5
+        if: steps.kill.outputs.paused != '1'
         with:
           python-version: "3.12"
       - run: pip install requests
@@ -53,6 +74,7 @@ jobs:
           git config --global user.name "mutua-ops-bot"
           git config --global user.email "mutua-ops-bot@users.noreply.github.com"
       - name: Run release bot
+        if: steps.kill.outputs.paused != '1'
         working-directory: mutua-ops
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,8 +85,10 @@ jobs:
           MUTUA_ISSUE_REPO: azdak919/mutua-jurisdictions
         run: python 07_AUTOMATION/BOTS/release_bot.py
       - name: Require releases directory
+        if: steps.kill.outputs.paused != '1'
         run: test -d mutua-jurisdictions/releases
       - name: Open PR for release candidates
+        if: steps.kill.outputs.paused != '1'
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
           GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
