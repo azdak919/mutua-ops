@@ -176,6 +176,7 @@ def run_build() -> int:
         [sys.executable, str(OPS / "scripts" / "build_pack_projections.py"), "--skip-scaffold"],
         [sys.executable, str(OPS / "scripts" / "build_global_registry_and_packs.py")],
         [sys.executable, str(OPS / "scripts" / "test_registry_packs.py")],
+        [sys.executable, str(OPS / "scripts" / "build_ui_projections.py")],
     ]
     for cmd in steps:
         print("[sovereign] run", " ".join(cmd))
