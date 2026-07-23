@@ -1,32 +1,29 @@
-# Sovereign bot — under tutelage
+# Sovereign bot — orchestrator under constitution
 
-**Purpose:** keep every non-deprecated territory **Studio-usable** (peer model).  
-**Not:** a sovereign law-maker.
+See **[BOTS-CONSTITUTION.md](./BOTS-CONSTITUTION.md)** for the full mandate.
 
-## May change (structure)
+## Role
 
-- `form_options.json` completeness (types, lexicon defaults, language options)
-- Pack rebuilds and registry catalogue
-- Hub projection of catalogue counts
-- Soft transparency field `depthSignal` (`base` | `enriched`)
+Keep every non-deprecated territory **Studio-usable** (peer model).  
+Orchestrate the factory loop — **not** own the law.
 
-## Must not auto-merge (substance)
+## Freedom
 
-- `CONCORDANCE.md`, `REFERENCE_LEGALE.md`, `STATUTS_TYPE.md`, legal prose
-- `SOUL.md`, stewardship covenant, trademarks
-- Grade ladders reintroduced for founders
+- Run without prior human permission for structure + rebuild + metrics  
+- Open PRs on unique `bot/*` branches  
+- Auto-merge **only** when path allowlist passes (see `bot-automerge-structural.yml`)
 
-## Delivery
+## Chains (constitution)
 
-- **Pull requests only** to sibling repos (`mutua-jurisdictions`, `mutua-studio`, `mutua`)
-- Unique branch names (`RUN_ID`) to avoid races
-- Audit log: `07_AUTOMATION/logs/sovereign-YYYY-MM-DD.json`
+- No force-push of legal substance to `main`  
+- Audit log: `07_AUTOMATION/logs/sovereign-*.json`  
+- Metrics: `scripts/emit_bot_metrics.py` → hub `assets/data/status/bot-metrics.json`
 
-## Kill switch
+## Kill-switch
 
-Disable the GitHub Actions workflow **Sovereign Bot** or remove `MUTUA_BOT_TOKEN` to stop cross-repo PRs.
+| Switch | Effect |
+|--------|--------|
+| `.github/BOTS_KILL_SWITCH` = `ON` | Factory pauses |
+| Secret `MUTUA_BOTS_DISABLED=1` | Factory pauses |
 
-## Related
-
-- Hub [`GOVERNANCE.md`](https://github.com/azdak919/mutua/blob/main/GOVERNANCE.md) — peer equity & tutelage  
-- Focus group protocol on hub `docs/FOCUS-GROUP-PROTOCOL.md`
+Default file content: `OFF`.

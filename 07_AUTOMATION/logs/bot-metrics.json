@@ -1,0 +1,119 @@
+{
+  "schema_version": "1",
+  "generated_at": "2026-07-23T09:59:59Z",
+  "constitution": "bots-free-under-constitution",
+  "kill_switch": false,
+  "catalogue": {
+    "total": 46,
+    "peer": 46,
+    "ready": 46,
+    "ready_pct": 100.0,
+    "with_official_source": 46,
+    "source_pct": 100.0,
+    "depth_enriched": 38,
+    "depth_base": 8
+  },
+  "bot_prs": {
+    "open_count": 13,
+    "max_age_hours": 1.0,
+    "avg_age_hours": 0.4,
+    "items": [
+      {
+        "repo": "azdak919/mutua-jurisdictions",
+        "number": 20,
+        "title": "bot(sovereign): complete peer leaves",
+        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/20",
+        "head": "bot/sovereign-mutua-jurisdictions-20260723-095025-29996929330"
+      },
+      {
+        "repo": "azdak919/mutua-jurisdictions",
+        "number": 19,
+        "title": "bot(sovereign): complete peer leaves",
+        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/19",
+        "head": "bot/sovereign-mutua-jurisdictions-20260723-093854-29996150560"
+      },
+      {
+        "repo": "azdak919/mutua-jurisdictions",
+        "number": 18,
+        "title": "bot(sovereign): complete peer leaves",
+        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/18",
+        "head": "bot/sovereign-mutua-jurisdictions-20260723-0936"
+      },
+      {
+        "repo": "azdak919/mutua-jurisdictions",
+        "number": 17,
+        "title": "bot(global): registry/manifest sync",
+        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/17",
+        "head": "bot/global-registry-20260723-0936"
+      },
+      {
+        "repo": "azdak919/mutua-jurisdictions",
+        "number": 16,
+        "title": "bot(release): minor release candidates",
+        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/16",
+        "head": "bot/release-20260723-0858"
+      },
+      {
+        "repo": "azdak919/mutua-jurisdictions",
+        "number": 14,
+        "title": "bot(concordance): law source updates",
+        "url": "https://github.com/azdak919/mutua-jurisdictions/pull/14",
+        "head": "bot/concordance-20260723-0857"
+      },
+      {
+        "repo": "azdak919/mutua-studio",
+        "number": 4,
+        "title": "bot(sovereign): peer packs for Studio",
+        "url": "https://github.com/azdak919/mutua-studio/pull/4",
+        "head": "bot/sovereign-mutua-studio-20260723-095025-29996929330"
+      },
+      {
+        "repo": "azdak919/mutua-studio",
+        "number": 3,
+        "title": "bot(sovereign): peer packs for Studio",
+        "url": "https://github.com/azdak919/mutua-studio/pull/3",
+        "head": "bot/sovereign-mutua-studio-20260723-093854-29996150560"
+      },
+      {
+        "repo": "azdak919/mutua-studio",
+        "number": 2,
+        "title": "bot(sovereign): peer packs for Studio",
+        "url": "https://github.com/azdak919/mutua-studio/pull/2",
+        "head": "bot/sovereign-mutua-studio-20260723-0936"
+      },
+      {
+        "repo": "azdak919/mutua-studio",
+        "number": 1,
+        "title": "bot(global): registry and pack sync",
+        "url": "https://github.com/azdak919/mutua-studio/pull/1",
+        "head": "bot/global-runtime-20260723-0936"
+      },
+      {
+        "repo": "azdak919/mutua",
+        "number": 199,
+        "title": "bot(sovereign): hub catalogue peer sync",
+        "url": "https://github.com/azdak919/mutua/pull/199",
+        "head": "bot/sovereign-mutua-20260723-095025-29996929330"
+      },
+      {
+        "repo": "azdak919/mutua",
+        "number": 198,
+        "title": "bot(sovereign): hub catalogue peer sync",
+        "url": "https://github.com/azdak919/mutua/pull/198",
+        "head": "bot/sovereign-mutua-20260723-093854-29996150560"
+      },
+      {
+        "repo": "azdak919/mutua",
+        "number": 197,
+        "title": "bot(sovereign): hub catalogue peer sync",
+        "url": "https://github.com/azdak919/mutua/pull/197",
+        "head": "bot/sovereign-mutua-20260723-0936"
+      }
+    ]
+  },
+  "notes": [
+    "Metrics are proof of the factory loop, not a grade ladder.",
+    "Kill-switch ON stops scheduled multi-repo bots.",
+    "Substance PRs never auto-merge."
+  ]
+}
