@@ -98,10 +98,8 @@ DEFAULT_LANGUAGE_OPTIONS = [
 
 
 def path_to_id(path: str) -> str:
-    """Align with pack projection keys (CA/QC → qc; AU/NSW → au-nsw)."""
-    parts = path.strip("/").split("/")
-    if len(parts) == 2 and parts[0].upper() == "CA":
-        return parts[1].lower()
+    """Align with pack projection keys (CA/QC → ca-qc; AU/NSW → au-nsw; FR → fr)."""
+    parts = [p for p in path.strip("/").split("/") if p]
     if len(parts) == 1:
         return parts[0].lower()
     return "-".join(p.lower() for p in parts)

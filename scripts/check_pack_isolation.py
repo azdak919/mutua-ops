@@ -47,15 +47,17 @@ def main() -> int:
         types = pack.get("types") or []
         type_ids = {str(t.get("id") or "") for t in types if isinstance(t, dict)}
 
-        if key != "qc":
+        is_qc = key in ("ca-qc", "qc")
+        is_on = key in ("ca-on", "on")
+        if not is_qc:
             if "C-67.2" in note or "objet" in note.lower():
                 errors.append(f"{key}: QC objet/C-67.2 note leaked into missionLegalNote")
-            if c.get("reserveMinPercent") == 10 and key not in ("qc",):
-                # only qc should default to 10 unless explicitly set later
+            if c.get("reserveMinPercent") == 10:
+                # only ca-qc should default to 10 unless explicitly set later
                 errors.append(f"{key}: unexpected reserveMinPercent=10 (QC floor)")
-            if c.get("languageCharter") and key != "qc":
+            if c.get("languageCharter"):
                 errors.append(f"{key}: languageCharter=True outside QC")
-            if c.get("solidarityMinClasses", 0) >= 2 and key != "qc":
+            if c.get("solidarityMinClasses", 0) >= 2:
                 errors.append(f"{key}: solidarityMinClasses>=2 outside QC (verify intentional)")
             # QC statutory type ids must not be the only catalogue elsewhere
             qc_triad = {"travailleurs", "consommateurs", "solidarite"}
@@ -68,15 +70,15 @@ def main() -> int:
                 if "québec" in blob.lower() or "c-67.2" in blob.lower() or "loi du québec" in blob.lower():
                     errors.append(f"{key}: QC-specific wording in type option {t.get('id')}")
 
-        if key != "on":
+        if not is_on:
             if "Ontario" in note and "objects" in note:
                 errors.append(f"{key}: Ontario objects note leaked")
 
         # Generics must not invent synonym notes
-        if key not in ("qc", "on") and note.strip():
+        if not is_qc and not is_on and note.strip():
             # allow empty only for non-verified; if non-empty must be intentional
-            # currently only qc/on allowed non-empty
-            errors.append(f"{key}: unexpected non-empty missionLegalNote (only qc/on verified)")
+            # currently only ca-qc / ca-on allowed non-empty
+            errors.append(f"{key}: unexpected non-empty missionLegalNote (only ca-qc/ca-on verified)")
 
         # Core-safe: no pack may disable reserve intent at pack level
         # (compiler IR always requires reserve; pack only adds local floors)
@@ -94,7 +96,9 @@ def main() -> int:
                 for k in ("cities", "name", "activity")
             ) + " " + " ".join(str(r) for r in (ex.get("regions") or []))
             path = str(pack.get("path") or key)
-            is_ca = path.upper().startswith("CA") or key in ("on", "qc", "mb", "bc", "ab", "sk", "fed", "ca-fed")
+            is_ca = path.upper().startswith("CA") or key.startswith("ca-") or key in (
+                "on", "qc", "mb", "bc", "ab", "sk", "fed",
+            )
             if not is_ca and (
                 "Thunder Bay" in blob
                 or "Northern Ontario" in blob
@@ -106,7 +110,6 @@ def main() -> int:
                 "Toronto" in blob or "Montréal" in blob or "Montreal" in blob or "Winnipeg" in blob
             ):
                 errors.append(f"{key}: non-Australian city in examples")
-
         # Types catalogue required
         if not types:
             errors.append(f"{key}: empty types catalogue")
