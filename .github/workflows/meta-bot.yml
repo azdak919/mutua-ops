@@ -90,7 +90,7 @@ jobs:
             git checkout -B "$branch"
             git add -A
             if git status --porcelain | grep -q .; then
-              git commit -m "bot(meta): health findings [$(date -u +%Y-%m-%d)]"
+              git commit -s -m "bot(meta): health findings [$(date -u +%Y-%m-%d)]"
             fi
             if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
               git push -u origin HEAD

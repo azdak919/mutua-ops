@@ -76,7 +76,7 @@ jobs:
           git checkout -B "$branch"
           git add -A
           if git status --porcelain | grep -q .; then
-            git commit -m "bot(concordance): law source updates [$(date -u +%Y-%m-%d)]"
+            git commit -s -m "bot(concordance): law source updates [$(date -u +%Y-%m-%d)]"
           fi
           if ! git log origin/main..HEAD --oneline | grep -q .; then
             echo "No commits ahead of main."

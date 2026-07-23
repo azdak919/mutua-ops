@@ -84,7 +84,7 @@ jobs:
           git checkout -B "$branch"
           git add -A
           if git status --porcelain | grep -q .; then
-            git commit -m "bot(language): compliance updates [$(date -u +%Y-%m-%d)]"
+            git commit -s -m "bot(language): compliance updates [$(date -u +%Y-%m-%d)]"
           fi
           if ! git log origin/main..HEAD --oneline | grep -q .; then exit 0; fi
           if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then

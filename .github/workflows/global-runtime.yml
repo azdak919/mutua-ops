@@ -100,7 +100,7 @@ jobs:
             branch="bot/global-runtime-$(date -u +%Y%m%d-%H%M)"
             git checkout -B "$branch"
             git add -A
-            git commit -m "bot(global): registry and pack sync [$(date -u +%Y-%m-%d)]"
+            git commit -s -m "bot(global): registry and pack sync [$(date -u +%Y-%m-%d)]"
             if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
               echo "::error::MUTUA_BOT_TOKEN required to PR packs into mutua-studio"
               git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/global-studio.patch" || true
@@ -118,7 +118,7 @@ jobs:
             branch="bot/global-registry-$(date -u +%Y%m%d-%H%M)"
             git checkout -B "$branch"
             git add -A
-            git commit -m "bot(global): registry/manifest sync [$(date -u +%Y-%m-%d)]" || true
+            git commit -s -m "bot(global): registry/manifest sync [$(date -u +%Y-%m-%d)]" || true
             if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
               if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then echo "::error::token"; exit 1; fi
               git push -u origin HEAD
