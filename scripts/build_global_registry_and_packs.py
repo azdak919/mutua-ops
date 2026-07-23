@@ -208,6 +208,36 @@ def complete_pack_runtime(pack: dict) -> dict:
     return pack
 
 
+def depth_signal(pack: dict, leaf_fs: Path) -> dict:
+    """Soft transparency: base structure vs locally enriched — not a grade ladder."""
+    cov = pack.get("coverage") or {}
+    fo = pack.get("formOptions") or {}
+    # Enriched if leaf has human legal artifacts beyond auto form scaffold
+    enriched = bool(
+        cov.get("has_concordance")
+        or cov.get("has_statuts")
+        or cov.get("has_intent_map")
+        or (leaf_fs / "REFERENCE_LEGALE.md").exists()
+        or (leaf_fs / "LEXIQUE.md").exists()
+    )
+    # form_options alone from sovereign is still "base" unless other signals
+    if not enriched and (leaf_fs / "form_options.json").exists():
+        # Treat as base if only structural completeness
+        pass
+    label = "enriched" if enriched else "base"
+    return {
+        "label": label,
+        "label_fr": "données locales enrichies" if enriched else "structure de base",
+        "label_en": "locally enriched data" if enriched else "base structure",
+        "signals": {
+            "concordance": bool(cov.get("has_concordance")),
+            "statuts": bool(cov.get("has_statuts")),
+            "intent_map": bool(cov.get("has_intent_map")),
+            "form_options": bool(cov.get("has_form_options") or fo),
+        },
+    }
+
+
 def runtime_contract_missing(pack: dict) -> list[str]:
     """Mirror Studio's structural readiness checks for published metadata."""
     missing: list[str] = []
@@ -397,6 +427,7 @@ def main() -> int:
             pack_body = complete_pack_runtime(pack_body)
             grade = "peer"
             pack_body["grade"] = "peer"
+            pack_body["depthSignal"] = depth_signal(pack_body, leaf_fs)
         else:
             runtime_missing = runtime_contract_missing(pack_body)
             pack_body["runtimeReadiness"] = {
@@ -468,6 +499,7 @@ def main() -> int:
                     "content_hash": pack_body["contentHash"],
                     "source_commit": source_commit,
                     "readiness": pack_body["runtimeReadiness"],
+                    "depth_signal": pack_body.get("depthSignal"),
                 },
             }
         )
@@ -482,6 +514,7 @@ def main() -> int:
             "Registry is a catalogue only — legal expression lives in jurisdiction leaves.",
             "Packs are derived projections built by mutua-ops bots.",
             "Peer model: every non-deprecated leaf is fully Studio-usable.",
+            "Soft transparency: depthSignal base|enriched (not a grade ladder).",
             "Missing form/lexicon fields are auto-completed with neutral defaults.",
             "Global coverage — no grade ladder, no regional-club filter.",
         ],
