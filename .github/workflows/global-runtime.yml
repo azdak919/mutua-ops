@@ -29,20 +29,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: mutua-ops
+      - name: Require MUTUA_BOT_TOKEN for private sibling repos
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+        run: |
+          if [ -z "${MUTUA_BOT_TOKEN}" ]; then
+            echo "::error::Secret MUTUA_BOT_TOKEN is not set on mutua-ops (private multi-repo bots need it)."
+            echo "See docs/CROSS_REPO_AUTH.md"
+            echo "  gh secret set MUTUA_BOT_TOKEN -R azdak919/mutua-ops < token.txt"
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           repository: azdak919/mutua-jurisdictions
-          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-jurisdictions
       - uses: actions/checkout@v4
         with:
           repository: azdak919/mutua-spec
-          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-spec
       - uses: actions/checkout@v4
         with:
           repository: azdak919/mutua-studio
-          token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-studio
       - uses: actions/setup-python@v5
         with:
@@ -81,8 +91,8 @@ jobs:
       - name: PR generated packs into studio
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
-          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
         run: |
           set -euo pipefail
           cd mutua-studio
