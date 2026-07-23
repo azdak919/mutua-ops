@@ -687,7 +687,11 @@ def resolve_coop_types(key: str, path: str, lang: str, leaf: dict) -> list:
     """Local law catalogue first; leaf.coop_types overrides; never force QC triad."""
     if isinstance(leaf.get("coop_types"), list) and leaf["coop_types"]:
         return leaf["coop_types"]
-    if key in ("on", "mb", "bc", "ab", "sk", "fed", "ca-fed"):
+    if key in (
+        "ca-on", "ca-mb", "ca-bc", "ca-ab", "ca-sk", "ca-fed",
+        # legacy short ids (pre ca-* rename)
+        "on", "mb", "bc", "ab", "sk", "fed",
+    ):
         return [dict(t) for t in TYPES_CA_EN]
     country = path.split("/")[0].upper()
     # African Union coordination leaf (path "AU" alone) — not Australia CNL
@@ -746,7 +750,7 @@ def projection_wizard_ready(pack: dict) -> bool:
 # Legacy live refinements. New local facts belong in the leaf form_options.json;
 # these remain only for leaves that have not migrated their runtime contract yet.
 LIVE_OVERRIDES = {
-    "on": {
+    "ca-on": {
         "constraints": {
             "solidarityMinClasses": 0,
             "supportBoardMaxThird": False,
@@ -762,7 +766,7 @@ LIVE_OVERRIDES = {
         "fieldReady": True,
         "types": TYPES_CA_EN,
     },
-    "mb": {
+    "ca-mb": {
         "constraints": {
             "solidarityMinClasses": 0,
             "supportBoardMaxThird": False,
@@ -774,7 +778,7 @@ LIVE_OVERRIDES = {
         "fieldReady": True,
         "types": TYPES_CA_EN,
     },
-    "bc": {
+    "ca-bc": {
         "constraints": {
             "solidarityMinClasses": 0,
             "supportBoardMaxThird": False,
@@ -790,10 +794,11 @@ LIVE_OVERRIDES = {
 
 
 def path_to_key(path: str) -> str:
-    """CA/QC → qc; FR → fr; AU/NSW → au-nsw; US/NY → us-ny"""
-    parts = path.strip("/").split("/")
-    if len(parts) == 2 and parts[0].upper() == "CA":
-        return parts[1].lower()
+    """Uniform hierarchical ids: CA/QC → ca-qc; AU/NSW → au-nsw; FR → fr.
+
+    Canada no longer has a special short form — same pattern as Australia.
+    """
+    parts = [p for p in path.strip("/").split("/") if p]
     if len(parts) == 1:
         return parts[0].lower()
     return "-".join(p.lower() for p in parts)

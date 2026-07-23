@@ -98,8 +98,8 @@ def main() -> int:
                 errors.append(f"{j.get('id')}: manifest does not match pack")
 
     qc_entry = next((j for j in juris if j.get("leaf_path") == "CA/QC"), None)
-    if not qc_entry or qc_entry.get("id") != "qc":
-        errors.append("CA/QC: canonical leafId must be qc")
+    if not qc_entry or qc_entry.get("id") != "ca-qc":
+        errors.append("CA/QC: canonical leafId must be ca-qc (hierarchical, like au-nsw)")
     elif (qc_entry.get("pack") or {}).get("readiness", {}).get("status") != "ready":
         errors.append("CA/QC: runtime pack must be ready")
     qc_options_path = JUR / "CA" / "QC" / "form_options.json"
