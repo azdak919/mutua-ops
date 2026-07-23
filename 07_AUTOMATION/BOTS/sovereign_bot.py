@@ -32,102 +32,12 @@ from bot_utils import (  # noqa: E402
 STUDIO = Path(os.environ.get("MUTUA_STUDIO_ROOT", OPS.parent / "mutua-studio")).resolve()
 HUB = Path(os.environ.get("MUTUA_HUB_ROOT", OPS.parent / "mutua")).resolve()
 
-GENERIC_TYPES = [
-    {
-        "id": "worker",
-        "label": "Worker co-operative",
-        "label_fr": "Coopérative de travailleurs",
-        "ir": "worker",
-        "hint": "Members work in the co-operative.",
-        "defaultMembers": {"user": False, "worker": True, "support": False},
-    },
-    {
-        "id": "consumer",
-        "label": "Consumer / user co-operative",
-        "label_fr": "Coopérative de consommateurs",
-        "ir": "consumer",
-        "hint": "Members use the co-operative's goods or services.",
-        "defaultMembers": {"user": True, "worker": False, "support": False},
-    },
-    {
-        "id": "multi",
-        "label": "Multi-stakeholder co-operative",
-        "label_fr": "Coopérative multi-parties",
-        "ir": "multi_stakeholder",
-        "hint": "Several member classes share governance.",
-        "defaultMembers": {"user": True, "worker": True, "support": True},
-    },
-    {
-        "id": "producer",
-        "label": "Producer co-operative",
-        "label_fr": "Coopérative de producteurs",
-        "ir": "producer",
-        "hint": "Members are independent producers using shared services.",
-        "defaultMembers": {"user": True, "worker": False, "support": False},
-    },
-    {
-        "id": "other",
-        "label": "Other co-operative form",
-        "label_fr": "Autre forme coopérative",
-        "ir": "other",
-        "hint": "Local statute may define additional forms.",
-        "defaultMembers": {"user": True, "worker": False, "support": False},
-    },
-]
-
-DEFAULT_LEXICON = {
-    "mission": "mission",
-    "missionLegal": "objects",
-    "articles": "articles / constitution",
-    "bylaws": "bylaws / internal rules",
-    "board": "board / directors",
-    "shares": "shares / capital",
-    "patronage": "patronage / surplus allocation",
-    "reserve": "reserve",
-    "office": "registered office",
-    "meeting": "general meeting",
-}
-
-DEFAULT_LANGUAGE_OPTIONS = [
-    {"value": "en", "label": "English"},
-    {"value": "fr", "label": "Français"},
-    {"value": "local", "label": "Local official language"},
-]
+# Shared peer contract (types, defaultMembers by IR, journey metadata)
+from peer_contract import complete_form_options  # noqa: E402
 
 
 def today() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
-
-
-def complete_form_options(existing: dict | None, leaf_name: str) -> dict:
-    fo = dict(existing or {})
-    fo.setdefault("schema_version", "1.0")
-    lexicon = dict(fo.get("lexicon") or {})
-    for k, v in DEFAULT_LEXICON.items():
-        if lexicon.get(k) in (None, ""):
-            lexicon[k] = v
-    fo["lexicon"] = lexicon
-    if not fo.get("language_options"):
-        fo["language_options"] = list(DEFAULT_LANGUAGE_OPTIONS)
-    types = fo.get("cooperative_types") or []
-    if not types:
-        types = list(GENERIC_TYPES)
-    fixed = []
-    for item in types:
-        if not isinstance(item, dict):
-            continue
-        base = dict(item)
-        tid = base.get("id") or "other"
-        base.setdefault("id", tid)
-        base.setdefault("ir", tid)
-        base.setdefault("label", tid.replace("_", " ").title())
-        base.setdefault("hint", f"Local co-operative form: {base['label']}")
-        if not isinstance(base.get("defaultMembers"), dict):
-            base["defaultMembers"] = {"user": True, "worker": False, "support": False}
-        fixed.append(base)
-    fo["cooperative_types"] = fixed or list(GENERIC_TYPES)
-    fo.setdefault("mission_legal_note", f"Objects under local co-operative law — {leaf_name}.")
-    return fo
 
 
 def ensure_leaf(leaf_rel: str) -> list[Path]:

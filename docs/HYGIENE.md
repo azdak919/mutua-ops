@@ -9,6 +9,7 @@
 | **sovereign_bot** | Peer packs complete, form_options, registry rebuild |
 | **hygiene_bot** | Superseded `bot/*` PRs, orphan branches, report |
 | **founder_guard_bot** | Founder UX regressions + leaf-id / pack naming drift |
+| **peer_adapt_bot** | After local leaf edits: normalize ALL form_options + rebuild packs |
 
 ## When to run
 
@@ -36,6 +37,25 @@ When product surfaces reintroduce fear or naming debt, the bot fails CI and can 
 **Voice preference (maintainer):** institutional calm, short trust labels (Loi locale / Elle prime toujours), dignified hero — not fear-reassurance or growth-hack CTAs.
 
 Log: `07_AUTOMATION/logs/founder-guard-latest.json`
+
+## Peer adapt (local change → all territories)
+
+When you improve one leaf (e.g. `CA/QC/form_options.json`), run:
+
+```bash
+python3 07_AUTOMATION/BOTS/peer_adapt_bot.py
+```
+
+This:
+
+1. Completes every leaf’s `form_options` (types, `defaultMembers` by IR, journey contract)  
+2. Rebuilds Studio packs + hub projections  
+3. Fails if any pack breaks the peer Studio contract (worker IR must be workers-only, etc.)
+
+Shared logic: `07_AUTOMATION/BOTS/peer_contract.py`  
+Workflow: `peer-adapt-bot.yml` (daily + after Sovereign)
+
+Studio does **not** hardcode Québec: membership UI modes come from pack `types[].ir` / `memberMode`.
 
 ## Safety
 

@@ -148,6 +148,16 @@ def load_runtime_packs() -> dict:
 
 
 def ensure_types(types: list) -> list:
+    # Prefer shared peer contract (worker-only IR, multi, etc.)
+    contract = OPS / "07_AUTOMATION" / "BOTS" / "peer_contract.py"
+    if contract.exists():
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("peer_contract", contract)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return list(mod.ensure_types(types))
     if not types or not isinstance(types, list):
         types = list(GENERIC_TYPES)
     out = []
@@ -156,7 +166,6 @@ def ensure_types(types: list) -> list:
             continue
         base = {k: v for k, v in item.items()}
         tid = base.get("id") or "other"
-        # Fill Studio-required fields so no leaf is second-class
         if not base.get("ir"):
             base["ir"] = tid
         if not base.get("label"):
