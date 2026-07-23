@@ -41,6 +41,17 @@ Substance changes: **human merge only**.
 
 Bots must not open PR noise on no-op re-fetches, nor advance human-facing `last_verified` on hash drift alone.
 
+### Founder surface (focus group)
+
+| Rule | Enforcement |
+|------|-------------|
+| No S0–S3 in founder HTML/JS | `founder_guard_bot` |
+| Primary nav = Créer / Atlas / Aide / Comprendre | same |
+| Leaf ids hierarchical (`ca-qc` like `au-nsw`) | same + pack builders |
+| Technical tools (Forge) not in founder primary nav | same |
+
+When a regression of this class appears, **do not babysit daily** — run or schedule `founder_guard_bot` and fix the finding.
+
 ## 3. Constitution replaces tutelage theatre
 
 | Control | Mechanism |
