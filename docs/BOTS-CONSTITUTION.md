@@ -32,6 +32,15 @@ Bots **must not** silently land on `main`:
 
 Substance changes: **human merge only**.
 
+### Verification stamps (focus group 2026-07-23 + client type)
+
+| Field | Owner | Meaning |
+|-------|--------|---------|
+| `last_attempt` | Bot | Machine re-fetched the source URL |
+| `last_verified` (human-facing in `*_BOT.md`) | Human after review | Mapped articles checked — **not** a re-fetch date |
+
+Bots must not open PR noise on no-op re-fetches, nor advance human-facing `last_verified` on hash drift alone.
+
 ## 3. Constitution replaces tutelage theatre
 
 | Control | Mechanism |
