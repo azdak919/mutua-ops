@@ -78,6 +78,86 @@ DEFAULT_LANGUAGE_OPTIONS = [
     {"value": "local", "label": "Local official language"},
 ]
 
+# Path head (country) → primary official language for UI + documents
+COUNTRY_PRIMARY_LANG: dict[str, str] = {
+    "AR": "es", "BO": "es", "CL": "es", "CO": "es", "CR": "es", "CU": "es",
+    "DO": "es", "EC": "es", "ES": "es", "GT": "es", "HN": "es", "MX": "es",
+    "NI": "es", "PA": "es", "PE": "es", "PY": "es", "SV": "es", "UY": "es",
+    "VE": "es",
+    "BR": "pt", "PT": "pt", "AO": "pt", "MZ": "pt",
+    "FR": "fr", "BE": "fr", "LU": "fr", "MC": "fr", "SN": "fr", "CI": "fr",
+    "CM": "fr", "CD": "fr", "MG": "fr", "HT": "ht",
+    "DE": "de", "AT": "de", "CH": "de",
+    "IT": "it", "NL": "nl", "PL": "pl", "RO": "ro", "SE": "sv", "FI": "fi",
+    "UA": "uk", "RU": "ru", "TR": "tr",
+    "CN": "zh", "JP": "ja", "KR": "ko", "TH": "th", "VN": "vi", "ID": "id",
+    "MY": "ms", "PH": "tl",
+    "SA": "ar", "AE": "ar", "EG": "ar", "MA": "ar",
+    "IL": "he", "IR": "fa",
+    "IN": "en", "AU": "en", "NZ": "en", "GB": "en", "UK": "en", "US": "en",
+    "IE": "en", "ZA": "en", "CA": "en",
+}
+
+LANG_LABELS: dict[str, str] = {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "pt": "Português",
+    "de": "Deutsch",
+    "it": "Italiano",
+    "zh": "中文",
+    "ja": "日本語",
+    "ko": "한국어",
+    "ar": "العربية",
+    "ru": "Русский",
+    "tr": "Türkçe",
+    "id": "Bahasa Indonesia",
+    "nl": "Nederlands",
+    "pl": "Polski",
+    "sv": "Svenska",
+    "fi": "Suomi",
+    "uk": "Українська",
+    "ht": "Kreyòl",
+    "he": "עברית",
+    "fa": "فارسی",
+    "vi": "Tiếng Việt",
+    "th": "ไทย",
+    "ms": "Bahasa Melayu",
+    "tl": "Tagalog",
+}
+
+
+def primary_lang_for_leaf(leaf_name: str, existing_ui: dict | None = None) -> str:
+    """Official language of the jurisdiction (UI + document)."""
+    ui = existing_ui if isinstance(existing_ui, dict) else {}
+    raw = str(ui.get("language") or "").strip().lower().split("-")[0]
+    if raw:
+        return raw
+    path = str(leaf_name or "").replace("\\", "/").strip("/")
+    if path.upper() in ("CA/QC", "CA-QC", "QC"):
+        return "fr"
+    head = path.split("/")[0].upper() if path else ""
+    if head in COUNTRY_PRIMARY_LANG:
+        return COUNTRY_PRIMARY_LANG[head]
+    # leaf id style ca-qc
+    lid = path.lower().replace("_", "-")
+    if lid in ("ca-qc", "qc"):
+        return "fr"
+    if lid.startswith("ca-"):
+        return "en"
+    return "en"
+
+
+def language_options_for(lang: str) -> list[dict[str, str]]:
+    code = (lang or "en").split("-")[0].lower()
+    label = LANG_LABELS.get(code, code.upper())
+    opts = [{"value": code, "label": label}]
+    if code != "en":
+        opts.append({"value": "en", "label": "English"})
+    if code != "fr":
+        opts.append({"value": "fr", "label": "Français"})
+    return opts
+
 
 def normalize_ir(ir: str | None, type_id: str | None = None) -> str:
     raw = str(ir or type_id or "other").strip().lower()
@@ -176,13 +256,17 @@ def complete_form_options(existing: dict | None, leaf_name: str) -> dict[str, An
     fo = dict(existing or {})
     fo.setdefault("schema_version", "1.0")
     fo.setdefault("jurisdiction", leaf_name)
+    ui = dict(fo.get("ui") or {})
+    primary = primary_lang_for_leaf(leaf_name, ui)
+    ui["language"] = ui.get("language") or primary
+    fo["ui"] = ui
     lexicon = dict(fo.get("lexicon") or {})
     for k, v in DEFAULT_LEXICON.items():
         if lexicon.get(k) in (None, ""):
             lexicon[k] = v
     fo["lexicon"] = lexicon
     if not fo.get("language_options"):
-        fo["language_options"] = list(DEFAULT_LANGUAGE_OPTIONS)
+        fo["language_options"] = language_options_for(primary)
     fo["cooperative_types"] = ensure_types(fo.get("cooperative_types"))
     fo.setdefault(
         "mission_legal_note",
@@ -226,4 +310,8 @@ def validate_pack_peer_contract(pack: dict) -> list[str]:
     fo = pack.get("formOptions") or {}
     if not fo.get("language_options"):
         errs.append(f"{lid}: missing formOptions.language_options")
+    ui_lang = (pack.get("uiLang") or pack.get("lang") or "").strip().lower()
+    fo_ui = (fo.get("ui") or {}).get("language") if isinstance(fo.get("ui"), dict) else None
+    if not ui_lang and not fo_ui:
+        errs.append(f"{lid}: missing pack uiLang / formOptions.ui.language")
     return errs

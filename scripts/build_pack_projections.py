@@ -808,6 +808,48 @@ def lang_base(lang: str) -> str:
     return (lang or "en").split("-")[0].lower()
 
 
+# ISO-3166 country / path head → primary official UI language for the leaf.
+# Used when form_options.ui.language is absent. Subnational paths inherit the country head.
+COUNTRY_PRIMARY_LANG: dict[str, str] = {
+    "AR": "es", "BO": "es", "CL": "es", "CO": "es", "CR": "es", "CU": "es",
+    "DO": "es", "EC": "es", "ES": "es", "GT": "es", "HN": "es", "MX": "es",
+    "NI": "es", "PA": "es", "PE": "es", "PY": "es", "SV": "es", "UY": "es",
+    "VE": "es",
+    "BR": "pt", "PT": "pt", "AO": "pt", "MZ": "pt",
+    "FR": "fr", "BE": "fr", "LU": "fr", "MC": "fr", "SN": "fr", "CI": "fr",
+    "CM": "fr", "CD": "fr", "MG": "fr", "HT": "ht",
+    "DE": "de", "AT": "de", "CH": "de", "LI": "de",
+    "IT": "it", "SM": "it",
+    "NL": "nl", "PL": "pl", "RO": "ro", "SE": "sv", "FI": "fi", "GR": "el",
+    "UA": "uk", "RU": "ru", "TR": "tr",
+    "CN": "zh", "TW": "zh-tw", "JP": "ja", "KR": "ko", "TH": "th",
+    "VN": "vi", "ID": "id", "MY": "ms", "PH": "tl",
+    "SA": "ar", "AE": "ar", "EG": "ar", "MA": "ar", "DZ": "ar", "TN": "ar",
+    "IL": "he", "IR": "fa",
+    "IN": "en", "AU": "en", "NZ": "en", "GB": "en", "UK": "en", "US": "en",
+    "IE": "en", "ZA": "en", "NG": "en", "KE": "en", "GH": "en",
+    "CA": "en",  # provinces override via form_options (QC → fr)
+}
+
+
+def infer_territory_lang(path: str, leaf_lang: str, ui_contract: dict) -> str:
+    """Official language for this jurisdiction: UI + document default."""
+    from_ui = lang_base(ui_contract.get("language") or "")
+    if from_ui:
+        return from_ui
+    # Québec and other explicit leaf.lang
+    from_leaf = lang_base(leaf_lang or "")
+    if from_leaf and from_leaf != "en":
+        return from_leaf
+    head = (path or "").split("/")[0].upper()
+    # Special cases
+    if path.upper() in ("CA/QC", "CA/NB"):
+        return "fr" if path.upper() == "CA/QC" else "en"
+    if head in COUNTRY_PRIMARY_LANG:
+        return lang_base(COUNTRY_PRIMARY_LANG[head])
+    return from_leaf or "en"
+
+
 def load_leaf_form_options(path: str) -> dict:
     """Load jurisdiction-owned UI/legal options without inventing a fallback."""
     source = ROOT / path / "form_options.json"
@@ -825,15 +867,16 @@ def load_leaf_form_options(path: str) -> dict:
 def build_pack(leaf: dict, country_name: str) -> dict:
     path = leaf["path"]
     key = path_to_key(path)
-    lang = lang_base(leaf.get("lang", "en"))
     form_options = load_leaf_form_options(path)
     ui_contract = form_options.get("ui") if isinstance(form_options.get("ui"), dict) else {}
     region_contract = ui_contract.get("region") if isinstance(ui_contract.get("region"), dict) else {}
+    # Official territory language: UI journey + produced document default
+    lang = infer_territory_lang(path, leaf.get("lang", "en"), ui_contract)
     leaf_types = form_options.get("cooperative_types")
     if isinstance(leaf_types, list) and leaf_types:
         leaf = dict(leaf)
         leaf["coop_types"] = leaf_types
-    lex = dict(form_options.get("lexicon") or LEXICONS.get(lang) or LEXICONS["en"])
+    lex = dict(form_options.get("lexicon") or LEXICONS.get(lang) or LEXICONS.get(lang_base(lang)) or LEXICONS["en"])
     status = leaf.get("status", "scaffold")
     law_name = leaf.get("law_name", "Local co-operative statute (verify)")
     province_or_region = leaf.get("name", path)
@@ -855,6 +898,12 @@ def build_pack(leaf: dict, country_name: str) -> dict:
     elif path.upper().startswith("AU/") and cc == "au":
         cc = "au"
 
+    # Ensure form_options carries ui.language for Studio / bots
+    if form_options is not None:
+        if not isinstance(form_options.get("ui"), dict):
+            form_options["ui"] = {}
+        form_options["ui"].setdefault("language", lang)
+
     pack = {
         "key": key,
         "id": path.replace("/", "-"),
@@ -862,9 +911,10 @@ def build_pack(leaf: dict, country_name: str) -> dict:
         "name": province_or_region,
         "countryName": country_name,
         "status": status,
-        "lang": lang if lang in ("fr", "en") else ("fr" if lang == "fr" else "en"),
+        # lang / uiLang / langDefault all track the territory official language
+        "lang": lang,
         "uiLang": lang,
-        "langDefault": "fr" if lang == "fr" else "en",
+        "langDefault": lang,
         "law": {
             "name": law_name,
             "registry": leaf.get("registry") or "Local co-operative registry (verify)",
@@ -902,6 +952,8 @@ def build_pack(leaf: dict, country_name: str) -> dict:
 
     if form_options:
         pack["uiLang"] = lang_base(ui_contract.get("language") or lang)
+        pack["lang"] = pack["uiLang"]
+        pack["langDefault"] = pack["uiLang"]
         pack["constraints"] = dict(form_options.get("constraints") or pack["constraints"])
         pack["missionLegalNote"] = form_options.get("mission_legal_note") or ""
         pack["law"]["registry"] = form_options.get("registry_label") or pack["law"]["registry"]

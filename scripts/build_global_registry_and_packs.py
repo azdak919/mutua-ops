@@ -401,8 +401,9 @@ def main() -> int:
                 "has_form_options": (leaf_fs / "form_options.json").exists(),
             },
             "templates": {},
-            "lang": lang,
-            "langDefault": pack_src.get("langDefault") or lang,
+            # Territory language triple: UI + document default share one code
+            "lang": (ui_contract.get("language") or pack_src.get("uiLang") or lang),
+            "langDefault": (ui_contract.get("language") or pack_src.get("uiLang") or pack_src.get("langDefault") or lang),
             "uiLang": ui_contract.get("language") or pack_src.get("uiLang") or lang,
             "province": pack_src.get("province") or pack_src.get("name") or path,
             "countryCodes": pack_src.get("countryCodes") or path.split("/")[0].lower(),
