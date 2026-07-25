@@ -13,6 +13,7 @@ Statuts : `open` · `ready` (tech/tests OK pour tenter) · `blocked` · `wontfix
 
 | ID | Dette | Pourquoi c'est volontaire | Signaux « tech assez mûre » | Effort | Statut |
 |----|-------|---------------------------|------------------------------|--------|--------|
+| D1 | `COUNTRY_PRIMARY_LANG` / `LANG_LABELS` dans `peer_contract.py` sont des tables statiques dupliquant une connaissance qui pourrait dériver de `registry.json` (mutua-jurisdictions) | Éviter un couplage réseau/inter-repo prématuré pour un champ qui vient d'être introduit (`ui.language`) | Le champ `ui.language` s'est avéré stable sur plusieurs cycles de régénération sans dérive constatée entre les deux sources | S | open |
 
 *(Tableau vierge — ajouter une ligne seulement si le même problème revient 2× dans des sessions distinctes, ou si l'humain le demande.)*
 
