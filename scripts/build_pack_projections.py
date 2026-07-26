@@ -9,8 +9,10 @@ Pipeline:
   2. Promote planned → scaffold (optional --promote-planned)
   3. Run scaffold for scaffold leaves
   4. Emit ephemeral pack dump for registry build (not a product monolithe)
-  5. Emit web/assets/jurisdictions/hub-index.json
-  6. Emit RUNTIME_MANIFEST.json under jurisdictions root
+  5. Emit RUNTIME_MANIFEST.json under jurisdictions root
+
+hub-index.json n'est PAS écrit ici : build_global_registry_and_packs.py en est
+la seule autorité et suit systématiquement ce script.
 
 Safe defaults: handbooks for non-live leaves are "field draft" quality —
 structure + Core safeguards + local law *pointer*, not filing-certified text.
@@ -1094,7 +1096,14 @@ def main() -> int:
             "planned": 0,
         },
     }
-    write_json_stable(OUT_DIR / "hub-index.json", hub)
+    # hub-index.json est écrit par build_global_registry_and_packs.py, qui suit
+    # systématiquement ce script (global-runtime.yml, sovereign_bot,
+    # peer_adapt_bot, founder_guard_bot). Écrire ici aussi ne servait qu'à se
+    # faire écraser : les deux objets diffèrent toujours (schema_version "1.0"
+    # contre "1", entrées hub_entries contre hub_card), donc aucune des deux
+    # écritures ne pouvait court-circuiter et le fichier churnait à chaque
+    # exécution sur son seul horodatage. Le dict `hub` reste : counts alimente
+    # RUNTIME_MANIFEST.json plus bas.
 
     manifest = {
         "generated_at": runtime["generated_at"],
@@ -1116,7 +1125,6 @@ def main() -> int:
 
     print(f"[runtime] packs={len(packs)} jurisdictions={len(hub_entries)}")
     print(f"[runtime] wrote {OUT_DIR / '.runtime-packs.ephemeral.json'}")
-    print(f"[runtime] wrote {OUT_DIR / 'hub-index.json'}")
     return 0
 
 
