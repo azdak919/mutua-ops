@@ -215,6 +215,25 @@ def complete_pack_runtime(pack: dict) -> dict:
     return pack
 
 
+def is_filled_intent_map(path: Path) -> bool:
+    """True only for an INTENT_MAP a human actually filled in.
+
+    scaffold_jurisdictions écrit un gabarit « draft scaffold » dont chaque
+    intention vaut [TODO]. Le compter comme artefact juridique ferait passer la
+    feuille en « données locales enrichies » sans qu'aucun droit local n'ait été
+    lu — la même invention que la note de mission générique.
+    """
+    if not path.exists():
+        return False
+    try:
+        text = path.read_text(encoding="utf-8")
+    except Exception:
+        return False
+    if "draft scaffold" in text.lower():
+        return False
+    return "[TODO" not in text
+
+
 def depth_signal(pack: dict, leaf_fs: Path) -> dict:
     """Soft transparency: base structure vs locally enriched — not a grade ladder."""
     cov = pack.get("coverage") or {}
@@ -406,7 +425,7 @@ def main() -> int:
             "coverage": {
                 "has_concordance": (leaf_fs / "CONCORDANCE.md").exists(),
                 "has_statuts": (leaf_fs / "STATUTS_TYPE.md").exists(),
-                "has_intent_map": (leaf_fs / "INTENT_MAP.md").exists(),
+                "has_intent_map": is_filled_intent_map(leaf_fs / "INTENT_MAP.md"),
                 "has_form_options": (leaf_fs / "form_options.json").exists(),
             },
             "templates": {},
