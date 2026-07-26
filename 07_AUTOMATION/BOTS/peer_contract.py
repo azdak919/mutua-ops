@@ -16,6 +16,11 @@ from copy import deepcopy
 from typing import Any
 
 
+# Seules feuilles dont la note juridique de mission a été vérifiée par un
+# humain : ca-qc (« objet », C-67.2) et ca-on (« objects », CCA). Partout
+# ailleurs la note reste vide — cf. scripts/check_pack_isolation.py.
+VERIFIED_MISSION_NOTE_LEAVES = frozenset({"ca-qc", "qc", "ca-on", "on"})
+
 GENERIC_TYPES: list[dict[str, Any]] = [
     {
         "id": "worker",
@@ -268,10 +273,10 @@ def complete_form_options(existing: dict | None, leaf_name: str) -> dict[str, An
     if not fo.get("language_options"):
         fo["language_options"] = language_options_for(primary)
     fo["cooperative_types"] = ensure_types(fo.get("cooperative_types"))
-    fo.setdefault(
-        "mission_legal_note",
-        f"Objects under local co-operative law — {leaf_name}.",
-    )
+    # Vide par défaut : un synonyme juridique local ne s'invente pas. Seules les
+    # feuilles humainement vérifiées en portent un, via LIVE_OVERRIDES dans
+    # scripts/build_pack_projections.py (ca-qc « objet », ca-on « objects »).
+    fo.setdefault("mission_legal_note", "")
     # Journey contract for Studio (all leaves)
     journey = dict(fo.get("journey") or {})
     journey.setdefault("style", "question_choices")
@@ -314,4 +319,12 @@ def validate_pack_peer_contract(pack: dict) -> list[str]:
     fo_ui = (fo.get("ui") or {}).get("language") if isinstance(fo.get("ui"), dict) else None
     if not ui_lang and not fo_ui:
         errs.append(f"{lid}: missing pack uiLang / formOptions.ui.language")
+    # Même règle que scripts/check_pack_isolation.py, mais au niveau du
+    # générateur : un synonyme juridique non vérifié ne doit pas naître ici.
+    if lid not in VERIFIED_MISSION_NOTE_LEAVES:
+        note = (pack.get("missionLegalNote") or fo.get("mission_legal_note") or "").strip()
+        if note:
+            errs.append(
+                f"{lid}: unexpected non-empty missionLegalNote (only ca-qc/ca-on verified)"
+            )
     return errs

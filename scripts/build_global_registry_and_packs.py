@@ -315,10 +315,16 @@ def main() -> int:
 
         ver = "1.0.0" if grade != "SX" else "0.0.0"
         last_verified = None
-        for st in leaf_fs.glob(".bot_state/*_state.json"):
+        for st in sorted(leaf_fs.glob(".bot_state/*_state.json")):
             try:
                 js = json.loads(st.read_text(encoding="utf-8"))
-                last_verified = js.get("last_verified") or last_verified
+                candidate = js.get("last_verified")
+                # Plusieurs bots datent la même feuille. Garder la vérification
+                # la plus récente (dates ISO, comparables lexicalement) : sinon
+                # la valeur retenue dépend de l'ordre de glob, propre au système
+                # de fichiers, et les packs churnent d'une exécution à l'autre.
+                if candidate and (last_verified is None or candidate > last_verified):
+                    last_verified = candidate
             except Exception:
                 pass
         if not last_verified:
@@ -390,8 +396,11 @@ def main() -> int:
             "formOptions": form_options,
             "types": types,
             "typeLabels": type_labels,
-            "missionLegalNote": form_options.get("mission_legal_note")
-            or pack_src.get("missionLegalNote")
+            # La projection (LIVE_OVERRIDES) prime : elle porte les seules notes
+            # humainement vérifiées. form_options ne sert que de repli, sinon une
+            # note générée écrase le libellé vérifié (cas ca-on).
+            "missionLegalNote": pack_src.get("missionLegalNote")
+            or form_options.get("mission_legal_note")
             or "",
             "examples": pack_src.get("examples") or {},
             "coverage": {
