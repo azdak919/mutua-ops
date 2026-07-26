@@ -514,7 +514,11 @@ def main() -> int:
                 "subdivision": subdiv,
                 "names": names,
                 "deposit_languages": [lang],
-                "ui_languages": list({lang, "en", "fr"}),
+                # Langue du territoire d'abord, puis les langues de repli. Un
+                # list(set(...)) rendait l'ordre dépendant du hachage : chaque
+                # exécution réécrivait registre et content_hash sans changement
+                # réel, et les bots repoussaient 300 fichiers pour rien.
+                "ui_languages": [lang] + [c for c in ("en", "fr") if c != lang],
                 "status": status,
                 "grade": grade,
                 "spec_compat": ">=1.0 <2.0",
