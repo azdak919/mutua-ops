@@ -21,6 +21,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stable_json import VOLATILE_KEYS, unchanged, write_json_stable  # noqa: E402
+
 OPS = Path(os.environ.get("MUTUA_OPS_ROOT", Path(__file__).resolve().parents[1])).resolve()
 JUR = Path(os.environ.get("MUTUA_JURISDICTIONS_ROOT", OPS.parent / "mutua-jurisdictions")).resolve()
 STUDIO = Path(os.environ.get("MUTUA_STUDIO_ROOT", OPS.parent / "mutua-studio")).resolve()
@@ -213,6 +216,22 @@ def complete_pack_runtime(pack: dict) -> dict:
         pack["usableInStudio"] = True
         pack["runtimeReadiness"] = {"status": "ready", "missing": []}
     return pack
+
+
+def keep_if_unchanged(path: Path, pack_body: dict) -> dict:
+    """Rendre le pack déjà sur disque si seule la provenance a bougé.
+
+    Sans cela, chaque exécution des bots réécrit 190 packs et le registre avec
+    un simple horodatage neuf, pousse un commit « rebuild packs » sans
+    changement réel, et déclenche CI, DCO et déploiement Pages pour rien.
+    """
+    if not path.exists():
+        return pack_body
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return pack_body
+    return previous if unchanged(previous, pack_body) else pack_body
 
 
 def is_filled_intent_map(path: Path) -> bool:
@@ -480,6 +499,7 @@ def main() -> int:
         pack_dir.mkdir(parents=True, exist_ok=True)
         fname = f"{pack_id}@{ver}.json"
         pack_path = pack_dir / fname
+        pack_body = keep_if_unchanged(pack_path, pack_body)
         pack_path.write_text(json.dumps(pack_body, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         leaf_manifest = {
             "leafId": pack_id,
@@ -490,7 +510,9 @@ def main() -> int:
                     "file": fname,
                     "contentHash": pack_body["contentHash"],
                     "grade": grade,
-                    "generatedAt": now,
+                    # Suit le pack : réutiliser son horodatage quand il n'a pas
+                    # changé, sinon le manifeste churne à sa place.
+                    "generatedAt": pack_body.get("generatedAt", now),
                 }
             ],
         }
@@ -571,11 +593,9 @@ def main() -> int:
         "jurisdictions": jurisdictions,
     }
 
-    OUT_REG_CANON.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    OUT_REG_PUBLIC.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (OUT_ASSETS / "registry.json").write_text(
-        json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json_stable(OUT_REG_CANON, registry)
+    write_json_stable(OUT_REG_PUBLIC, registry)
+    write_json_stable(OUT_ASSETS / "registry.json", registry)
 
     global_manifest = {
         "schema_version": "1",
@@ -591,12 +611,8 @@ def main() -> int:
             for j in jurisdictions
         },
     }
-    (OUT_PUBLIC / "registry" / "packs-manifest.json").write_text(
-        json.dumps(global_manifest, indent=2) + "\n", encoding="utf-8"
-    )
-    (OUT_ASSETS / "packs-manifest.json").write_text(
-        json.dumps(global_manifest, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json_stable(OUT_PUBLIC / "registry" / "packs-manifest.json", global_manifest)
+    write_json_stable(OUT_ASSETS / "packs-manifest.json", global_manifest)
 
     def hub_card(j):
         return {
@@ -627,9 +643,7 @@ def main() -> int:
         "draft": incomplete_cards,
         "counts": registry["counts"],
     }
-    (OUT_ASSETS / "hub-index.json").write_text(
-        json.dumps(hub_out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json_stable(OUT_ASSETS / "hub-index.json", hub_out)
 
     print(f"[registry] jurisdictions={len(jurisdictions)} packs_written={packs_written}")
     print(f"[registry] wrote {OUT_REG_CANON}")
