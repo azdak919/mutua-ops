@@ -30,6 +30,10 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stable_json import write_json_stable  # noqa: E402
+
 
 import os as _os
 _OPS_ROOT = Path(__file__).resolve().parents[1]
@@ -1090,9 +1094,7 @@ def main() -> int:
             "planned": 0,
         },
     }
-    (OUT_DIR / "hub-index.json").write_text(
-        json.dumps(hub, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    write_json_stable(OUT_DIR / "hub-index.json", hub)
 
     manifest = {
         "generated_at": runtime["generated_at"],
