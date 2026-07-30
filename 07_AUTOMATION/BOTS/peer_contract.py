@@ -132,12 +132,8 @@ LANG_LABELS: dict[str, str] = {
 }
 
 
-def _registry_country_primary_lang() -> dict[str, str]:
-    """MO-D1: overlay from mutua-jurisdictions registry when available.
-
-    Prefers first ui_languages entry per country. Static COUNTRY_PRIMARY_LANG
-    remains the offline fallback (no network, no hard multi-repo dependency).
-    """
+def _load_registry_jurisdictions() -> list[dict]:
+    """MO-D1: load jurisdictions list from registry when multi-repo checkout exists."""
     import json
     import os
     from pathlib import Path
@@ -147,36 +143,40 @@ def _registry_country_primary_lang() -> dict[str, str]:
     if env:
         candidates.append(Path(env) / "registry" / "registry.json")
     here = Path(__file__).resolve()
-    # .../mutua-ops/07_AUTOMATION/BOTS/peer_contract.py → ecosystem siblings
     ops = here.parents[2]
     candidates.append(ops.parent / "mutua-jurisdictions" / "registry" / "registry.json")
-    candidates.append(ops / ".." / "mutua-jurisdictions" / "registry" / "registry.json")
+    candidates.append((ops / ".." / "mutua-jurisdictions" / "registry" / "registry.json").resolve())
 
     for path in candidates:
         try:
             reg = json.loads(path.resolve().read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError, ValueError):
             continue
-        out: dict[str, str] = {}
-        for j in reg.get("jurisdictions") or []:
-            if not isinstance(j, dict):
-                continue
-            country = str(j.get("country") or "").upper()
-            if not country or country in out:
-                continue
+        juris = reg.get("jurisdictions")
+        if isinstance(juris, list) and juris:
+            return [j for j in juris if isinstance(j, dict)]
+    return []
+
+
+_REGISTRY_JURISDICTIONS = _load_registry_jurisdictions()
+
+
+def _lang_from_registry_leaf(leaf_name: str) -> str | None:
+    """Match leaf path / id exactly — never roll up to country (ui_languages order varies)."""
+    if not _REGISTRY_JURISDICTIONS:
+        return None
+    path = str(leaf_name or "").replace("\\", "/").strip("/")
+    if not path:
+        return None
+    norm = path.lower().replace("_", "-")
+    for j in _REGISTRY_JURISDICTIONS:
+        jid = str(j.get("id") or "").lower()
+        leaf = str(j.get("leaf_path") or "").replace("\\", "/").strip("/").lower()
+        if jid in (norm, norm.replace("/", "-")) or leaf == norm or leaf.endswith("/" + norm):
             langs = j.get("ui_languages") or j.get("deposit_languages") or []
-            if not langs:
-                continue
-            code = str(langs[0]).split("-")[0].lower()
-            if code:
-                out[country] = code
-        if out:
-            return out
-    return {}
-
-
-# Registry overlay (may be empty offline) — static table wins only as default.
-_REGISTRY_COUNTRY_LANG = _registry_country_primary_lang()
+            if langs:
+                return str(langs[0]).split("-")[0].lower()
+    return None
 
 
 def primary_lang_for_leaf(leaf_name: str, existing_ui: dict | None = None) -> str:
@@ -185,12 +185,13 @@ def primary_lang_for_leaf(leaf_name: str, existing_ui: dict | None = None) -> st
     raw = str(ui.get("language") or "").strip().lower().split("-")[0]
     if raw:
         return raw
+    from_reg = _lang_from_registry_leaf(leaf_name)
+    if from_reg:
+        return from_reg
     path = str(leaf_name or "").replace("\\", "/").strip("/")
     if path.upper() in ("CA/QC", "CA-QC", "QC"):
         return "fr"
     head = path.split("/")[0].upper() if path else ""
-    if head in _REGISTRY_COUNTRY_LANG:
-        return _REGISTRY_COUNTRY_LANG[head]
     if head in COUNTRY_PRIMARY_LANG:
         return COUNTRY_PRIMARY_LANG[head]
     # leaf id style ca-qc
