@@ -132,6 +132,53 @@ LANG_LABELS: dict[str, str] = {
 }
 
 
+def _registry_country_primary_lang() -> dict[str, str]:
+    """MO-D1: overlay from mutua-jurisdictions registry when available.
+
+    Prefers first ui_languages entry per country. Static COUNTRY_PRIMARY_LANG
+    remains the offline fallback (no network, no hard multi-repo dependency).
+    """
+    import json
+    import os
+    from pathlib import Path
+
+    candidates: list[Path] = []
+    env = os.environ.get("MUTUA_JURISDICTIONS_ROOT")
+    if env:
+        candidates.append(Path(env) / "registry" / "registry.json")
+    here = Path(__file__).resolve()
+    # .../mutua-ops/07_AUTOMATION/BOTS/peer_contract.py → ecosystem siblings
+    ops = here.parents[2]
+    candidates.append(ops.parent / "mutua-jurisdictions" / "registry" / "registry.json")
+    candidates.append(ops / ".." / "mutua-jurisdictions" / "registry" / "registry.json")
+
+    for path in candidates:
+        try:
+            reg = json.loads(path.resolve().read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        out: dict[str, str] = {}
+        for j in reg.get("jurisdictions") or []:
+            if not isinstance(j, dict):
+                continue
+            country = str(j.get("country") or "").upper()
+            if not country or country in out:
+                continue
+            langs = j.get("ui_languages") or j.get("deposit_languages") or []
+            if not langs:
+                continue
+            code = str(langs[0]).split("-")[0].lower()
+            if code:
+                out[country] = code
+        if out:
+            return out
+    return {}
+
+
+# Registry overlay (may be empty offline) — static table wins only as default.
+_REGISTRY_COUNTRY_LANG = _registry_country_primary_lang()
+
+
 def primary_lang_for_leaf(leaf_name: str, existing_ui: dict | None = None) -> str:
     """Official language of the jurisdiction (UI + document)."""
     ui = existing_ui if isinstance(existing_ui, dict) else {}
@@ -142,6 +189,8 @@ def primary_lang_for_leaf(leaf_name: str, existing_ui: dict | None = None) -> st
     if path.upper() in ("CA/QC", "CA-QC", "QC"):
         return "fr"
     head = path.split("/")[0].upper() if path else ""
+    if head in _REGISTRY_COUNTRY_LANG:
+        return _REGISTRY_COUNTRY_LANG[head]
     if head in COUNTRY_PRIMARY_LANG:
         return COUNTRY_PRIMARY_LANG[head]
     # leaf id style ca-qc
