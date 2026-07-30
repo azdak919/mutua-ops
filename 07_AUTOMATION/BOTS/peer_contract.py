@@ -172,8 +172,10 @@ def _lang_from_registry_leaf(leaf_name: str) -> str | None:
     for j in _REGISTRY_JURISDICTIONS:
         jid = str(j.get("id") or "").lower()
         leaf = str(j.get("leaf_path") or "").replace("\\", "/").strip("/").lower()
-        if jid in (norm, norm.replace("/", "-")) or leaf == norm or leaf.endswith("/" + norm):
-            langs = j.get("ui_languages") or j.get("deposit_languages") or []
+        if jid in (norm, norm.replace("/", "-")) or leaf == path.lower() or leaf == norm:
+            # deposit_languages = langue juridique locale ; ui_languages est
+            # souvent FR-first pour le studio, pas la langue du droit local.
+            langs = j.get("deposit_languages") or j.get("ui_languages") or []
             if langs:
                 return str(langs[0]).split("-")[0].lower()
     return None
