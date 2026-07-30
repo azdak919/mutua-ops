@@ -45,3 +45,7 @@ node scripts/agents-ledger.mjs --record-sold D1
 node scripts/agents-ledger.mjs --reset-session
 node scripts/agents-ledger.mjs --json
 ```
+
+## Git safety
+
+Obey `../../GIT-AND-TEST-SAFETY.md` (VisualCode root). Branch + local tests before main.
