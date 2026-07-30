@@ -35,3 +35,7 @@ jobs:
           except RuntimeError as e:
               print("OK RuntimeError:", e)
           PY
+      # MO-D3: runnable with env roots; SKIP (exit 0) when siblings absent on
+      # single-repo checkout. Set MUTUA_UI_PROJECTIONS_STRICT=1 to fail hard.
+      - name: UI projections (skip if multi-repo roots missing)
+        run: python3 scripts/test_ui_projections.py
