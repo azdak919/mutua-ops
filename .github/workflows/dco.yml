@@ -21,6 +21,8 @@ jobs:
             fi
           fi
           ok=0
+          # --no-merges: GitHub merge commits never carry Signed-off-by;
+          # DCO is enforced on the real change commits (PR + non-merge pushes).
           while IFS= read -r c; do
             [ -z "$c" ] && continue
             msg=$(git log -1 --format=%B "$c")
@@ -31,5 +33,6 @@ jobs:
             else
               echo "OK $c"
             fi
-          done < <(git rev-list $range 2>/dev/null || git rev-list -1 HEAD)
+          done < <(git rev-list --no-merges $range 2>/dev/null || git rev-list --no-merges -1 HEAD)
+          # Empty range (only merge commits) is OK.
           exit $ok
