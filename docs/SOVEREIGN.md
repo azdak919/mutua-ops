@@ -11,7 +11,7 @@ Orchestrate the factory loop — **not** own the law.
 
 - Run without prior human permission for structure + rebuild + metrics  
 - Open PRs on unique `bot/*` branches  
-- Auto-merge **only** when path allowlist passes (see `bot-automerge-structural.yml`)
+- Auto-merge when CI is green (see `bot-automerge-structural.yml`; constitution files stay human)
 
 ## Chains (constitution)
 
