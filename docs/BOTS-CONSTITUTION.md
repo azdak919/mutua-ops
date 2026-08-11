@@ -21,16 +21,17 @@ Loop: **propose → test → PR → (re)try**. Ship evidence, not sermons.
 
 ## 2. Forbidden sacraments (no machine king)
 
-Bots **must not** silently land on `main`:
+Bots **must not** rewrite constitution without a human:
 
-| Forbidden | Why |
-|-----------|-----|
-| Jurisdiction **legal substance** | CONCORDANCE, REFERENCE_LEGALE, STATUTS, legal prose |
+| Forbidden without human merge | Why |
+|-------------------------------|-----|
 | Constitution | `SOUL.md` |
 | Stewardship / trademarks | covenant, brand |
+| Stewards roster | `STEWARDS.md` |
 | Founder grade ladders | no S0–S3 product hierarchy |
 
-Substance changes: **human merge only**.
+Everything else from `bot/*` (including concordance / language / intent **proposals**, packs, form_options) **ships when CI is green**.  
+**Instance operators** verify legal fitness of their Mutua products — not a maintainer PR queue.
 
 ### Verification stamps (focus group 2026-07-23 + client type)
 
@@ -63,34 +64,22 @@ When a regression of this class appears, **do not babysit daily** — run or sch
 
 **Sovereign bot** = orchestrator under this constitution, not law-owner.
 
-## 4. Auto-merge allowlist (structure only)
+## 4. Auto-merge (ship on green — DOGE / sole-maintainer)
 
-PRs from `bot/**` may auto-merge **only if all changed paths match the allowlist** and **none match the blocklist** (see workflow `bot-automerge-structural.yml`).
-
-### Allowlist (examples)
-
-- `**/form_options.json`
-- `**/.bot_state/**`
-- `registry/**`
-- `**/packs/**`
-- `**/registry.json`
-- `**/packs-manifest.json`
-- `**/hub-index.json`
-- `assets/data/**` (hub projections)
-- `07_AUTOMATION/logs/**`
-- `RUNTIME_MANIFEST.json`
+PRs from `bot/**` **auto-merge when required checks pass**, unless they touch the constitution blocklist  
+(workflow `bot-automerge-structural.yml` on each product repo).
 
 ### Blocklist (always human)
 
-- `**/CONCORDANCE.md`
-- `**/REFERENCE_LEGALE.md`
-- `**/STATUTS_TYPE.md`
-- `**/LEXIQUE.md`
-- `**/REGLEMENT*.md`
 - `SOUL.md`
 - `MUTUA-STEWARDSHIP*`
 - `TRADEMARKS*`
-- `STEWARDS.md` (except stewards themselves)
+- `STEWARDS.md`
+
+### Everything else
+
+Including packs, registry, form_options, bot state, concordance/language/intent bot output, RFCs opened by bots — **merge on green CI**.  
+Hygiene bot still closes **superseded** structural duplicates so the factory does not pile up.
 
 ## 5. Kill-switch
 

@@ -59,7 +59,10 @@ Studio does **not** hardcode Québec: membership UI modes come from pack `types[
 
 ## Safety
 
-- Never auto-closes `bot(concordance)` / `bot(release)` / language substance PRs  
-- Only closes superseded structural titles (`bot(sovereign):`, `bot(global): registry…`)  
-- Founder guard **does not** rewrite legal substance; it reports and fails CI  
+- Closes superseded structural titles (`bot(sovereign):`, `bot(global): registry…`) so the factory does not pile up  
+- Does **not** close the single latest open PR of each bot title class when still needed — prefer automerge on green  
+- Never touches SOUL / stewardship / trademarks  
+- Founder guard reports UX regressions; does not rewrite constitution  
 - Respects `BOTS_KILL_SWITCH`
+
+**2026-08:** bot PRs ship on green CI (sole maintainer). Operators own product legal fitness.
