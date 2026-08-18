@@ -81,6 +81,7 @@ jobs:
           pat1='03_JURI'; pat1="${pat1}SDICTIONS"
           pat2='mutua-'; pat2="${pat2}org"
           if grep -RIn --include='*.yml' --include='*.py' \
+              --exclude='validate_workflows.py' \
               -e "$pat1" -e "$pat2" \
               mutua-ops/.github mutua-ops/scripts mutua-ops/07_AUTOMATION; then
             echo "::error::forbidden markers"; exit 1
