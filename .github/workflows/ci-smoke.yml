@@ -1,4 +1,4 @@
-name: Multi-repo CI smoke
+name: Vérification
 
 on:
   push:
@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
+  test:
+    name: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
