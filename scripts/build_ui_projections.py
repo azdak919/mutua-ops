@@ -149,7 +149,7 @@ def main() -> int:
                 "last_run": None,
                 "duration": None,
                 "repository": "mutua-ops",
-                "review_required": workflow.stem not in {"dco", "ci-smoke"},
+                "review_required": False,  # bots: no obligatory human/legal gate
                 "logs_url": f"https://github.com/azdak919/mutua-ops/actions/workflows/{workflow.name}",
             }
         )
@@ -159,7 +159,7 @@ def main() -> int:
         "source_commit": git_head(OPS),
         "bots": workflows,
         "work_packages": "local-or-github-only",
-        "human_review_queue": "unknown",
+        "human_review_queue": "none",
         "repository": "mutua-ops",
     }
     write_json(STATUS / "forge-health.json", forge_status)

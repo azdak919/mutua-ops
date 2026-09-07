@@ -6,14 +6,12 @@ Rules (per RELEASE_PROCESS.md §8 — Automated Releases):
 - One jurisdiction = one set of release files, scoped by jurisdiction slug.
 - Bot-generated releases are ALWAYS minor version bumps.
 - Bot-generated releases are clearly identified as such in the release file.
-- Major version promotion requires explicit human approval by the Lead
-  Maintainer or the Maintainer responsible for the jurisdiction.
+- Major version promotion is intentional (not automated by this bot).
+  No obligatory human/legal review gate on minor bot releases; the Mutua
+  user verifies the governance/constitution document.
 
 Usage:
     python release_bot.py
-
-Environment variables:
-    GITHUB_TOKEN   — required for gh CLI calls (issue creation)
 """
 
 from __future__ import annotations
@@ -33,9 +31,7 @@ from bot_utils import (
 
     REPO_ROOT,
     display_rel,
-    create_github_issue,
     discover_bot_files,
-    ensure_github_labels,
     git_commit_and_push,
     load_state,
     parse_frontmatter,
@@ -383,8 +379,7 @@ les RFC et issues associées avant d'appliquer les changements.
 ## 6. Responsabilité
 
 La vérification du document de gouvernance ou de constitution produit par Mutua
-incombe à l’utilisateur. Les textes inclus sont informatifs et ne constituent
-pas un avis juridique.
+incombe à l’utilisateur. Les textes inclus sont informatifs.
 
 *(Réf. : [LICENSE.md](../LICENSE.md), Sections 7, 8 et 9)*
 
@@ -481,10 +476,10 @@ review the associated RFC(s) and GitHub issue(s) before applying changes.
 
 ---
 
-## 6. Legal Disclaimer
+## 6. Responsibility
 
-The documents included in this release are provided for informational
-purposes only. They do not constitute legal advice.
+Verification of the Mutua governance or constitution document is the user's
+responsibility. Included texts are informational.
 
 *(Ref.: [LICENSE.md](../LICENSE.md), Sections 7, 8 and 9)*
 
@@ -514,37 +509,8 @@ def _create_review_issue(
     maintainer: str,
     release_path: Path,
 ) -> None:
-    return  # disabled: Mutua end-user owns verification; no review issues
-    jur_rfc_path = f"{jurisdiction}/RFC"
-    labels = ["release-candidate", f"jurisdiction:{jurisdiction}", "human-review-required"]
-    ensure_github_labels(labels)
-    create_github_issue(
-        title=f"[BOT] Auto-release {version_str} — human review required",
-        body=(
-            f"The release bot has automatically generated a **minor release** for "
-            f"the **{jurisdiction}** jurisdiction:\n\n"
-            f"- **Release file:** `{display_rel(release_path)}`\n"
-            f"- **Version:** `{version_str}`\n"
-            f"- **Scope:** {scope}\n\n"
-            "## Review checklist\n\n"
-            "- [ ] Verify that the governance documents changed as expected.\n"
-            f"- [ ] Review any associated RFC(s) in `{jur_rfc_path}/`.\n"
-            "- [ ] Confirm that the minor version increment is appropriate.\n\n"
-            "## Major version promotion\n\n"
-            f"If this release warrants a **major version increment**, the "
-            f"Lead Maintainer or **{maintainer}** (Maintainer responsible for "
-            f"{jurisdiction}) must:\n\n"
-            "1. Review and approve this release via the RFC process "
-            "([DECISION_PROCESS.md](/blob/main/mutua-spec 01_GOVERNANCE/DECISION_PROCESS.md)).\n"
-            "2. Create a new release file manually following "
-            "[RELEASE_PROCESS.md](/blob/main/releases/RELEASE_PROCESS.md) with the "
-            "incremented major version.\n"
-            "3. Close this issue with an approval comment.\n\n"
-            "> **This issue was opened automatically by `release-bot`. "
-            "No action is required if the minor release is sufficient.**"
-        ),
-        labels=labels,
-    )
+    """No-op: Mutua end user owns document verification; no review issues or gates."""
+    return
 
 
 if __name__ == "__main__":
