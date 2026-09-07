@@ -98,7 +98,7 @@ jobs:
           else
             python 07_AUTOMATION/BOTS/intent_propagation_bot.py
           fi
-      - name: PR jurisdiction proposals only
+      - name: Push jurisdiction proposals to main
         if: ${{ inputs.dry_run != 'true' }}
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
@@ -108,8 +108,7 @@ jobs:
           set -euo pipefail
           cd mutua-jurisdictions
           if git status --porcelain | grep -q . || git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
-            branch="bot/intent-$(date -u +%Y%m%d-%H%M)"
-            git checkout -B "$branch"
+            git fetch origin main 2>/dev/null || true
             git add -A
             if git status --porcelain | grep -q .; then
               git commit -s -m "bot(intent): propagation proposals [$(date -u +%Y-%m-%d)]"
@@ -118,20 +117,29 @@ jobs:
               if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
                 echo "::error::MUTUA_BOT_TOKEN required"; exit 1
               fi
-              git push -u origin HEAD
-              gh pr create --repo azdak919/mutua-jurisdictions \
-                --title "bot(intent): propagation proposals" \
-                --body "Local expression only. No cross-jurisdiction statute copy. No automatic Standard changes."
+              ok=0
+              for i in 1 2 3 4 5; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::intent jurisdictions push attempt $i failed, retrying…"
+                sleep $((i * 2))
+              done
+              [ "$ok" = 1 ] || { echo "::error::could not push mutua-jurisdictions main"; exit 1; }
             fi
           fi
           cd ../mutua-ops
           if git status --porcelain | grep -q .; then
-            branch="bot/intent-state-$(date -u +%Y%m%d-%H%M)"
-            git checkout -B "$branch"
+            git fetch origin main 2>/dev/null || true
             git add -A
             git commit -s -m "bot(intent): baseline state [$(date -u +%Y-%m-%d)]" || true
             if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
-              git push -u origin HEAD
-              gh pr create --repo azdak919/mutua-ops --title "bot(intent): baseline state" --body "Intent state update." || true
+              ok=0
+              for i in 1 2 3 4 5; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::intent ops push attempt $i failed, retrying…"
+                sleep $((i * 2))
+              done
+              [ "$ok" = 1 ] || echo "::warning::could not push mutua-ops intent state"
             fi
           fi

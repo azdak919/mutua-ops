@@ -100,7 +100,7 @@ jobs:
           MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
           MUTUA_ISSUE_REPO: azdak919/mutua-spec
         run: python 07_AUTOMATION/BOTS/repo_health_bot.py
-      - name: Open structural PRs
+      - name: Push structural updates to main
         if: steps.kill.outputs.paused != '1'
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
@@ -108,14 +108,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
         run: |
           set -euo pipefail
-          open_pr() {
-            local dir="$1" repo="$2" title="$3"
+          push_main() {
+            local dir="$1" repo="$2"
             cd "$GITHUB_WORKSPACE/$dir"
             if ! git status --porcelain | grep -q . && ! git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
               return 0
             fi
-            branch="bot/repo-health-$(date -u +%Y%m%d-%H%M)"
-            git checkout -B "$branch"
+            git fetch origin main 2>/dev/null || true
             git add -A
             if git status --porcelain | grep -q .; then
               git commit -s -m "bot(repo-health): structural updates [$(date -u +%Y-%m-%d)]"
@@ -124,8 +123,14 @@ jobs:
             if [[ "$repo" != "azdak919/mutua-ops" && -z "${MUTUA_BOT_TOKEN:-}" ]]; then
               echo "::error::MUTUA_BOT_TOKEN required for $repo"; exit 1
             fi
-            git push -u origin HEAD
-            gh pr create --repo "$repo" --title "$title" --body "Structural health from mutua-ops."
+            ok=0
+            for i in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              echo "::warning::push $repo attempt $i failed, retrying…"
+              sleep $((i * 2))
+            done
+            [ "$ok" = 1 ] || { echo "::error::could not push $repo main"; exit 1; }
           }
-          open_pr mutua-jurisdictions azdak919/mutua-jurisdictions "bot(repo-health): jurisdictions structure"
-          open_pr mutua-spec azdak919/mutua-spec "bot(repo-health): standard structure"
+          push_main mutua-jurisdictions azdak919/mutua-jurisdictions
+          push_main mutua-spec azdak919/mutua-spec

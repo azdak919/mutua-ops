@@ -112,7 +112,7 @@ jobs:
         env:
           MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
         run: python3 scripts/check_pack_isolation.py
-      - name: PR generated packs into studio
+      - name: Push generated packs to main
         if: steps.kill.outputs.paused != '1'
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
@@ -122,34 +122,40 @@ jobs:
           set -euo pipefail
           cd mutua-studio
           if git status --porcelain | grep -q .; then
-            branch="bot/global-runtime-$(date -u +%Y%m%d-%H%M)"
-            git checkout -B "$branch"
+            git fetch origin main 2>/dev/null || true
             git add -A
             git commit -s -m "bot(global): registry and pack sync [$(date -u +%Y-%m-%d)]"
             if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
-              echo "::error::MUTUA_BOT_TOKEN required to PR packs into mutua-studio"
+              echo "::error::MUTUA_BOT_TOKEN required to push packs into mutua-studio"
               git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/global-studio.patch" || true
               exit 1
             fi
-            git push -u origin HEAD
-            gh pr create --repo azdak919/mutua-studio \
-              --title "bot(global): registry and pack sync" \
-              --body "Generated from mutua-jurisdictions via mutua-ops. Every published leaf is Studio-usable; grade is depth only."
+            ok=0
+            for i in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              echo "::warning::studio push attempt $i failed, retrying…"
+              sleep $((i * 2))
+            done
+            [ "$ok" = 1 ] || { echo "::error::could not push mutua-studio main"; exit 1; }
           else
             echo "No studio changes."
           fi
           cd ../mutua-jurisdictions
           if git status --porcelain | grep -q .; then
-            branch="bot/global-registry-$(date -u +%Y%m%d-%H%M)"
-            git checkout -B "$branch"
+            git fetch origin main 2>/dev/null || true
             git add -A
             git commit -s -m "bot(global): registry/manifest sync [$(date -u +%Y-%m-%d)]" || true
             if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
               if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then echo "::error::token"; exit 1; fi
-              git push -u origin HEAD
-              gh pr create --repo azdak919/mutua-jurisdictions \
-                --title "bot(global): registry/manifest sync" \
-                --body "Global registry generator updates."
+              ok=0
+              for i in 1 2 3 4 5; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::jurisdictions push attempt $i failed, retrying…"
+                sleep $((i * 2))
+              done
+              [ "$ok" = 1 ] || { echo "::error::could not push mutua-jurisdictions main"; exit 1; }
             fi
           fi
       - if: always()
