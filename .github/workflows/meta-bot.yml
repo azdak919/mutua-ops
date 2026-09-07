@@ -102,7 +102,7 @@ jobs:
           MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
           MUTUA_ISSUE_REPO: azdak919/mutua-ops
         run: python 07_AUTOMATION/BOTS/meta_bot.py --max-stale-days "${{ inputs.max_stale_days || '14' }}"
-      - name: PR ops findings
+      - name: Push ops findings to main
         if: steps.kill.outputs.paused != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -111,14 +111,19 @@ jobs:
           set -euo pipefail
           cd mutua-ops
           if git status --porcelain | grep -q . || git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
-            branch="bot/meta-$(date -u +%Y%m%d-%H%M)"
-            git checkout -B "$branch"
+            git fetch origin main 2>/dev/null || true
             git add -A
             if git status --porcelain | grep -q .; then
               git commit -s -m "bot(meta): health findings [$(date -u +%Y-%m-%d)]"
             fi
             if git log origin/main..HEAD --oneline 2>/dev/null | grep -q .; then
-              git push -u origin HEAD
-              gh pr create --repo azdak919/mutua-ops --title "bot(meta): health findings" --body "Meta-bot report." || true
+              ok=0
+              for i in 1 2 3 4 5; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::meta push attempt $i failed, retrying…"
+                sleep $((i * 2))
+              done
+              [ "$ok" = 1 ] || echo "::warning::could not push mutua-ops meta findings"
             fi
           fi

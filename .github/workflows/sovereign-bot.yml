@@ -101,7 +101,7 @@ jobs:
           MUTUA_HUB_ROOT: ${{ github.workspace }}/mutua
           SOVEREIGN_COMMIT: "0"
         run: python3 07_AUTOMATION/BOTS/sovereign_bot.py
-      - name: Open PRs for peer-complete packs
+      - name: Push peer-complete packs to main
         if: steps.kill.outputs.paused != '1'
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
@@ -109,10 +109,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
         run: |
           set -euo pipefail
-          # Unique per run to avoid races when schedule + workflow_run + dispatch overlap
+          # Direct push to main (no PR) — avoids author-merge notification spam.
           stamp="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_RUN_ID}"
-          open_pr() {
-            local dir="$1" repo="$2" title="$3"
+          push_main() {
+            local dir="$1" repo="$2"
             (
               set -euo pipefail
               cd "$GITHUB_WORKSPACE/$dir"
@@ -120,36 +120,29 @@ jobs:
                 echo "No changes in $dir"
                 exit 0
               fi
-              branch="bot/sovereign-${dir}-${stamp}"
               git fetch origin main 2>/dev/null || true
-              git checkout -B "$branch"
               git add -A
               if git diff --cached --quiet; then
                 echo "Nothing staged in $dir"
                 exit 0
               fi
               git commit -s -m "bot(sovereign): peer equity packs [${stamp:0:8}]"
-              # Force-with-lease only our unique branch; should not exist yet
-              if ! git push -u origin "HEAD:refs/heads/${branch}"; then
-                echo "::warning::push failed for $repo branch $branch — retry once"
-                sleep 2
-                git push -u origin "HEAD:refs/heads/${branch}" || {
-                  echo "::error::could not push $branch to $repo"
-                  exit 1
-                }
+              ok=0
+              for i in 1 2 3 4 5; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::push $repo attempt $i failed, retrying…"
+                sleep $((i * 2))
+              done
+              if [ "$ok" != 1 ]; then
+                echo "::error::could not push $dir to $repo main"
+                exit 1
               fi
-              if gh pr list --repo "$repo" --head "$branch" --json number --jq 'length' | grep -qx '0'; then
-                gh pr create --repo "$repo" --title "$title" --head "$branch" --base main \
-                  --body "Sovereign bot: every non-deprecated territory is fully Studio-usable (peer model). Auto-completed form/lexicon defaults; registry rebuilt. Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
-                  || echo "::warning::gh pr create failed for $repo (branch pushed)"
-              else
-                echo "PR already open for $branch"
-              fi
+              echo "Pushed $dir to $repo main"
             )
           }
-          # Do not abort remaining repos if one fails
           ec=0
-          open_pr mutua-jurisdictions azdak919/mutua-jurisdictions "bot(sovereign): complete peer leaves" || ec=1
-          open_pr mutua-studio azdak919/mutua-studio "bot(sovereign): peer packs for Studio" || ec=1
-          open_pr mutua azdak919/mutua "bot(sovereign): hub catalogue peer sync" || ec=1
+          push_main mutua-jurisdictions azdak919/mutua-jurisdictions || ec=1
+          push_main mutua-studio azdak919/mutua-studio || ec=1
+          push_main mutua azdak919/mutua || ec=1
           exit "$ec"
