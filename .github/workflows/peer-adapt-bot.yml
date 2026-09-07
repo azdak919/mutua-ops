@@ -117,7 +117,14 @@ jobs:
             git status -sb
             if ! git diff --cached --quiet; then
               git commit -s -m "bot(peer-adapt): normalize form_options for peer Studio journey"
-              git push origin HEAD:main
+              ok=0
+              for i in 1 2 3; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "jurisdictions push attempt $i failed, retrying…"
+                sleep $((i * 3))
+              done
+              [ "$ok" = 1 ] || { echo "::error::could not push jurisdictions after retries"; exit 1; }
             fi
           fi
           # Studio packs
@@ -130,7 +137,14 @@ jobs:
             git add public/packs public/registry web/assets/jurisdictions
             if ! git diff --cached --quiet; then
               git commit -s -m "bot(peer-adapt): rebuild packs after peer contract adapt"
-              git push origin HEAD:main
+              ok=0
+              for i in 1 2 3; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "studio push attempt $i failed, retrying…"
+                sleep $((i * 3))
+              done
+              [ "$ok" = 1 ] || { echo "::error::could not push studio after retries"; exit 1; }
             fi
           fi
           # Hub projections
@@ -141,7 +155,14 @@ jobs:
             git add assets/data
             if ! git diff --cached --quiet; then
               git commit -s -m "bot(peer-adapt): refresh hub registry/status projections"
-              git push origin HEAD:main
+              ok=0
+              for i in 1 2 3; do
+                if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+                git rebase --abort 2>/dev/null || true
+                echo "hub push attempt $i failed, retrying…"
+                sleep $((i * 3))
+              done
+              [ "$ok" = 1 ] || { echo "::error::could not push hub after retries"; exit 1; }
             fi
           fi
 
