@@ -21,6 +21,8 @@ jobs:
       - run: pip install pyyaml requests
       - name: Validate workflow YAML
         run: python3 scripts/ci/validate_workflows.py
+      - name: Stable JSON / registry hash seal
+        run: python3 scripts/test_stable_json.py
       - name: Import bots fail without roots
         run: |
           python3 - <<'PY'
