@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stable_json import VOLATILE_KEYS, unchanged, write_json_stable  # noqa: E402
+from stable_json import CATALOG_VOLATILE_KEYS, unchanged, write_json_stable  # noqa: E402
 
 OPS = Path(os.environ.get("MUTUA_OPS_ROOT", Path(__file__).resolve().parents[1])).resolve()
 JUR = Path(os.environ.get("MUTUA_JURISDICTIONS_ROOT", OPS.parent / "mutua-jurisdictions")).resolve()
@@ -593,9 +593,9 @@ def main() -> int:
         "jurisdictions": jurisdictions,
     }
 
-    write_json_stable(OUT_REG_CANON, registry)
-    write_json_stable(OUT_REG_PUBLIC, registry)
-    write_json_stable(OUT_ASSETS / "registry.json", registry)
+    write_json_stable(OUT_REG_CANON, registry, volatile_keys=CATALOG_VOLATILE_KEYS)
+    write_json_stable(OUT_REG_PUBLIC, registry, volatile_keys=CATALOG_VOLATILE_KEYS)
+    write_json_stable(OUT_ASSETS / "registry.json", registry, volatile_keys=CATALOG_VOLATILE_KEYS)
 
     global_manifest = {
         "schema_version": "1",
@@ -611,8 +611,16 @@ def main() -> int:
             for j in jurisdictions
         },
     }
-    write_json_stable(OUT_PUBLIC / "registry" / "packs-manifest.json", global_manifest)
-    write_json_stable(OUT_ASSETS / "packs-manifest.json", global_manifest)
+    write_json_stable(
+        OUT_PUBLIC / "registry" / "packs-manifest.json",
+        global_manifest,
+        volatile_keys=CATALOG_VOLATILE_KEYS,
+    )
+    write_json_stable(
+        OUT_ASSETS / "packs-manifest.json",
+        global_manifest,
+        volatile_keys=CATALOG_VOLATILE_KEYS,
+    )
 
     def hub_card(j):
         return {
