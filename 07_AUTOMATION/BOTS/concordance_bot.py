@@ -2,10 +2,11 @@
 concordance_bot.py — Monitors cooperative/corporate law changes for every
 jurisdiction that has a CONCORDANCE_BOT.md file under MUTUA_JURISDICTIONS_ROOT/.
 
-Focus-group rule (2026-07-23, + client type):
+Focus-group rule (2026-07-23, + client type; policy 2026-09-07):
   - `last_attempt` = bot re-fetched the source (machine).
-  - `last_verified` (human-facing, in CONCORDANCE_BOT.md) advances **only** after
-    a human confirms mapped articles — never on a mere re-fetch or hash drift.
+  - `last_verified` advances when mapped articles are confirmed — never on a mere
+    re-fetch or hash drift. No obligatory human/legal review gate on the bot.
+  - User Mutua verifies the governance/constitution document.
   - No-change runs must not open PRs or bump verification dates.
 
 Usage:
@@ -156,26 +157,27 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> None:
             "Review the CONCORDANCE registry entries to confirm whether any "
             "mapped articles, roles, processes, member categories, or economic "
             "mechanisms are affected.\n\n"
-            "**Note:** the bot does **not** advance human-facing `last_verified` "
-            "until a maintainer confirms the mapped articles (focus-group 2026-07-23)."
+            "**Note:** the bot does **not** advance `last_verified` on hash drift alone "
+            "(focus-group 2026-07-23). Confirm mapped articles before bumping it; "
+            "no obligatory legal-review gate."
         ),
         proposed_solution=(
             f"1. Fetch and review the updated text of **{law}** at {source_url}.\n"
             f"2. Compare each article referenced in `{display_rel(bot_file)}`.\n"
             "3. Update the CONCORDANCE registry rows where the legal text has changed.\n"
             "4. **Only then** update `law_version` and `last_verified` in the "
-            "CONCORDANCE_BOT.md file (human verification stamp).\n"
+            "CONCORDANCE_BOT.md file (verification stamp).\n"
             "5. If mandatory provisions changed, update dependent governance documents.\n"
             "6. If this is only site chrome noise, keep the new hash baseline and close the RFC "
-            "without advancing human `last_verified`."
+            "without advancing `last_verified`."
         ),
         supporting_evidence=(
             f"Stabilized content hash comparison of {source_url}. "
-            f"Prior human last_verified: {state.get('last_verified', 'unknown')}."
+            f"Prior last_verified: {state.get('last_verified', 'unknown')}."
         ),
     )
 
-    labels = ["bot-alert", f"jurisdiction:{jurisdiction}", "legal-review"]
+    labels = ["bot-alert", f"jurisdiction:{jurisdiction}", "user-verification"]
     ensure_github_labels(labels)
     create_github_issue(
         title=f"[BOT] {BOT_TYPE} change detected — {jurisdiction} ({change_type})",
@@ -186,17 +188,19 @@ def process_jurisdiction(bot_file: Path, changed_paths: list[Path]) -> None:
             f"- **Change type:** {change_type}\n"
             f"- **RFC generated:** `{display_rel(rfc_path)}`\n\n"
             "Please review the RFC and update the CONCORDANCE registry as needed.\n"
-            "Do **not** treat bot run date as legal verification."
+            "Do **not** treat bot run date as verification of the governance document — "
+            "the Mutua user owns that check."
         ),
         labels=labels,
     )
 
     # Rebaseline hash so the factory does not re-open the same drift forever.
-    # Keep previous last_verified — human still owns that stamp.
+    # Keep previous last_verified — confirmation stamp, not a blocking gate.
     state["content_hash"] = new_hash
     state["hash_algo_version"] = CONTENT_HASH_ALGO_VERSION
     state["last_attempt"] = today
-    state["pending_human_review"] = True
+    state["pending_user_verification"] = True
+    state.pop("pending_human_review", None)
     state["law_version"] = law_version
     state["source_url"] = source_url
     state.pop("fetch_error", None)
