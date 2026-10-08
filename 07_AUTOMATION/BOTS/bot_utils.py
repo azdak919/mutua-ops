@@ -548,24 +548,27 @@ def git_repo_root(path: Path) -> Path:
         cur = cur.parent
 
 
-def create_github_issue(title: str, body: str, labels: list[str], repo: str | None = None) -> None:
-    """Create a GitHub issue via gh. Cross-repo needs MUTUA_BOT_TOKEN + --repo."""
-    repo = repo or os.environ.get("MUTUA_ISSUE_REPO") or os.environ.get("GITHUB_REPOSITORY")
-    cmd = ["gh", "issue", "create", "--title", title, "--body", body]
-    if repo:
-        cmd += ["--repo", repo]
-    for label in labels:
-        cmd += ["--label", label]
-    env = os.environ.copy()
-    # Prefer dedicated bot token for cross-repo when present
-    if os.environ.get("MUTUA_BOT_TOKEN"):
-        env["GH_TOKEN"] = os.environ["MUTUA_BOT_TOKEN"]
-        env["GITHUB_TOKEN"] = os.environ["MUTUA_BOT_TOKEN"]
-    try:
-        result = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env)
-        print(f"[ISSUE] Created: {result.stdout.strip()}")
-    except subprocess.CalledProcessError as exc:
-        print(f"[WARN] gh issue create failed: {exc.stderr.strip()}", file=sys.stderr)
+def create_github_issue(
+    title: str,
+    body: str,
+    labels: list[str],
+    repo: str | None = None,
+    *,
+    kind: str | None = None,
+    entry: str | None = None,
+    findings: list[str] | None = None,
+) -> int | None:
+    """Record a bot alert in the ONE standing issue for its kind (no new issue per run).
+
+    See standing_issue.py: the open issue for the kind is edited in place and a
+    comment is added only for genuinely new entries/findings. Cross-repo needs
+    MUTUA_BOT_TOKEN + MUTUA_ISSUE_REPO.
+    """
+    from standing_issue import upsert_standing_issue
+
+    return upsert_standing_issue(
+        title, body, labels, repo, kind=kind, entry=entry, findings=findings
+    )
 
 
 def ensure_github_labels(labels: list[str], repo: str | None = None) -> None:

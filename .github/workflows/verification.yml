@@ -23,6 +23,8 @@ jobs:
         run: python3 scripts/ci/validate_workflows.py
       - name: Stable JSON / registry hash seal
         run: python3 scripts/test_stable_json.py
+      - name: Standing bot issues (one per kind)
+        run: python3 scripts/test_standing_issue.py
       - name: Import bots fail without roots
         run: |
           python3 - <<'PY'

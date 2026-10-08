@@ -362,27 +362,23 @@ def maybe_open_issue(findings: list[dict]) -> str | None:
     body_lines.append("Run locally: `python3 07_AUTOMATION/BOTS/founder_guard_bot.py`")
     body = "\n".join(body_lines)
     title = f"[BOT] founder-guard: {len(findings)} finding(s)"
-    try:
-        subprocess.check_call(
-            [
-                "gh",
-                "issue",
-                "create",
-                "-R",
-                "azdak919/mutua-ops",
-                "--title",
-                title,
-                "--body",
-                body,
-                "--label",
-                "bot-alert",
-            ],
-            env={**os.environ, "GH_TOKEN": token},
-            timeout=60,
-        )
-        return title
-    except Exception as exc:
-        return f"issue_failed: {exc}"
+    # One standing issue (updated in place); comment only on never-seen findings.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from standing_issue import upsert_standing_issue
+
+    os.environ.setdefault("MUTUA_BOT_TOKEN", token)
+    number = upsert_standing_issue(
+        title,
+        body,
+        ["bot-alert"],
+        "azdak919/mutua-ops",
+        kind="[BOT] founder-guard",
+        entry="",
+        findings=[f"{f['kind']} {f['path']}" for f in findings],
+    )
+    if number is None:
+        return "issue_failed: see stderr"
+    return f"{title} (#{number})"
 
 
 def main() -> int:

@@ -149,6 +149,7 @@ def run() -> None:
             "Please review the RFC and resolve each item listed above."
         ),
         labels=labels,
+        findings=issues,
     )
 
     if os.getenv("GITHUB_TOKEN") or os.getenv("CI"):
