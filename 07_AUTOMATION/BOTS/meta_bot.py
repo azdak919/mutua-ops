@@ -133,6 +133,7 @@ def run(max_stale_days: int = DEFAULT_MAX_STALE_DAYS) -> None:
             "Please review the RFC and resolve each item listed above."
         ),
         labels=labels,
+        findings=issues,
     )
 
     git_commit_and_push(
