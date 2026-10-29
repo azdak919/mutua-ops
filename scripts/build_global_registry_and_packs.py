@@ -236,6 +236,40 @@ def leaf_publication_override(leaf_fs: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def leaf_languages(leaf_fs: Path, lang: str) -> dict:
+    """Lire la table des langues de la feuille (languages.json).
+
+    Langues officielles et langue par défaut, avec leur source officielle.
+    Sans table : la langue du texte de loi de la feuille.
+    """
+    f = leaf_fs / "languages.json"
+    data = {}
+    if f.exists():
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            data = {}
+    official = [str(x) for x in (data.get("official") or []) if x] or [lang]
+    default = data.get("default") if data.get("default") in official else official[0]
+    return {
+        "official": official,
+        "default": default,
+        "choice": data.get("choice") if data.get("choice") in ("fixed", "user") else "fixed",
+        "basis": data.get("basis") or "language_of_the_law",
+        "source": data.get("source") or {},
+    }
+
+
+def studio_coverage() -> dict:
+    """Langues prêtes dans le Studio (dictionnaires d'interface, gabarits de documents)."""
+    f = STUDIO / "web" / "assets" / "i18n" / "coverage.json"
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        data = {}
+    return {"ui": data.get("ui_ready") or ["fr", "en"], "doc": data.get("doc_ready") or ["fr", "en"]}
+
+
 def keep_if_unchanged(path: Path, pack_body: dict) -> dict:
     """Rendre le pack déjà sur disque si seule la provenance a bougé.
 
@@ -345,6 +379,7 @@ def main() -> int:
     today = now[:10]
 
     jurisdictions = []
+    coverage = studio_coverage()
     packs_written = 0
 
     OUT_PACKS.mkdir(parents=True, exist_ok=True)
@@ -552,6 +587,14 @@ def main() -> int:
         country = path.split("/")[0] if "/" in path else path
         subdiv = path.split("/")[1] if "/" in path else None
         pub_override = leaf_publication_override(leaf_fs)
+        langs = leaf_languages(leaf_fs, lang)
+        langs["ui_ready"] = langs["default"] in coverage["ui"]
+        langs["doc_ready"] = langs["default"] in coverage["doc"]
+        langs["fallback"] = "" if langs["ui_ready"] else "en"
+        ui_langs = [langs["default"]]
+        for c in langs["official"] + ["en", "fr"]:
+            if c not in ui_langs:
+                ui_langs.append(c)
         publication = {
             "visible_in_atlas": grade != "SX",
             "visible_in_studio": grade != "SX",
@@ -564,12 +607,13 @@ def main() -> int:
             "country": country,
             "subdivision": subdiv,
             "names": names,
-            "deposit_languages": [lang],
+            "deposit_languages": langs["official"],
+            "languages": langs,
             # Langue du territoire d'abord, puis les langues de repli. Un
             # list(set(...)) rendait l'ordre dépendant du hachage : chaque
             # exécution réécrivait registre et content_hash sans changement
             # réel, et les bots repoussaient 300 fichiers pour rien.
-            "ui_languages": [lang] + [c for c in ("en", "fr") if c != lang],
+            "ui_languages": ui_langs,
             "status": status,
             "grade": grade,
             "spec_compat": ">=1.0 <2.0",
@@ -665,6 +709,8 @@ def main() -> int:
             "path": j["leaf_path"],
             "usable_in_studio": (j.get("pack") or {}).get("readiness", {}).get("status") == "ready",
             "runtime_readiness": (j.get("pack") or {}).get("readiness", {}),
+            "lang_default": (j.get("languages") or {}).get("default"),
+            "lang_official": (j.get("languages") or {}).get("official"),
         }
 
     # Atlas lists all published jurisdictions; wizard readiness is explicit.
@@ -680,6 +726,19 @@ def main() -> int:
         "counts": registry["counts"],
     }
     write_json_stable(OUT_ASSETS / "hub-index.json", hub_out)
+
+    # Table des langues pour le Studio (chargée avant translate.js, sans requête).
+    lang_map = {
+        j["id"]: {k: j["languages"][k] for k in ("official", "default", "choice")}
+        for j in jurisdictions
+    }
+    lang_js = (
+        "/* Généré par mutua-ops depuis <feuille>/languages.json — ne pas modifier à la main. */\n"
+        "window.MutuaJurLanguages = " + json.dumps(lang_map, ensure_ascii=False, sort_keys=True) + ";\n"
+    )
+    lang_path = OUT_ASSETS / "languages.js"
+    if not lang_path.exists() or lang_path.read_text(encoding="utf-8") != lang_js:
+        lang_path.write_text(lang_js, encoding="utf-8")
 
     print(f"[registry] jurisdictions={len(jurisdictions)} packs_written={packs_written}")
     print(f"[registry] wrote {OUT_REG_CANON}")
