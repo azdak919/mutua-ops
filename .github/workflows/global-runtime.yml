@@ -248,11 +248,21 @@ jobs:
         run: |
           set -euo pipefail
           n="${{ steps.pr.outputs.num }}"
-          for i in $(seq 1 30); do
-            gh pr checks "$n" -R "$R" --json name -q '.[].name' 2>/dev/null | grep -q . && break
-            sleep 10
+          # API Actions (REST) : fonctionne avec un jeton fin sans permission « checks ».
+          sha=$(gh pr view "$n" -R "$R" --json headRefOid -q .headRefOid)
+          verdict=""
+          for i in $(seq 1 150); do
+            runs=$(gh api "repos/$R/actions/runs?head_sha=$sha&event=pull_request&per_page=50" -q '.workflow_runs[] | "\(.name)|\(.status)|\(.conclusion)"')
+            if echo "$runs" | grep -q '^Vérification|'; then
+              if ! echo "$runs" | grep -v '|completed|' | grep -q .; then
+                if echo "$runs" | grep -Eq '\|(failure|timed_out|cancelled|action_required)$'; then verdict=red; else verdict=green; fi
+                break
+              fi
+            fi
+            sleep 20
           done
-          if gh pr checks "$n" -R "$R" --watch --interval 20 --fail-fast; then
+          echo "$runs"
+          if [ "$verdict" = green ]; then
             for i in 1 2 3 4 5; do
               gh pr merge "$n" -R "$R" --squash --delete-branch && exit 0
               sleep $((i * 10))
