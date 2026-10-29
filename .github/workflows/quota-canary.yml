@@ -9,5 +9,7 @@ jobs:
   canary:
     runs-on: ubuntu-latest
     timeout-minutes: 1
+    # pas de courriel d’échec quand le quota est épuisé : le détecteur lit le job
+    continue-on-error: true
     steps:
       - run: echo ok
