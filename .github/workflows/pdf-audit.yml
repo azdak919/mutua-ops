@@ -19,9 +19,12 @@ on:
 permissions:
   contents: read
 
+# Lecture seule : un audit plus récent du même périmètre remplace l'ancien
+# (il audite de toute façon le main le plus récent). Un audit ciblé
+# (jurisdictions=…) a sa propre file et n'est jamais annulé par un audit complet.
 concurrency:
-  group: pdf-audit
-  cancel-in-progress: false
+  group: pdf-audit-${{ github.event.inputs.jurisdictions || 'all' }}
+  cancel-in-progress: true
 
 jobs:
   pdf-audit:
