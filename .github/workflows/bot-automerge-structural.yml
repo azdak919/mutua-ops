@@ -85,10 +85,29 @@ jobs:
           gh pr edit "$PR" --add-label "bot-automerge" 2>/dev/null || \
             gh label create "bot-automerge" --description "Bot PR ships on green CI" --color "0E8A16" 2>/dev/null || true
           gh pr edit "$PR" --add-label "bot-automerge" 2>/dev/null || true
-          # Prefer auto-merge (waits for required checks); fall back to immediate merge if allowed
-          gh pr merge "$PR" --auto --squash --delete-branch || \
-            gh pr merge "$PR" --squash --delete-branch || \
-            echo "::notice::merge deferred until required checks pass"
+          # Sans protection de branche (privé, plan gratuit), --auto fusionnerait tout de suite :
+          # on attend nous-mêmes que la Vérification de la PR soit verte (API Actions REST).
+          SHA="${{ github.event.pull_request.head.sha }}"
+          verdict=""
+          for i in $(seq 1 90); do
+            runs=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$SHA&event=pull_request&per_page=50" \
+              -q '.workflow_runs[] | select(.name != "Bot automerge (ship on green)") | "\(.name)|\(.status)|\(.conclusion)"')
+            if echo "$runs" | grep -q '^Vérification|' && ! echo "$runs" | grep -v '|completed|' | grep -q .; then
+              if echo "$runs" | grep -Eq '\|(failure|timed_out|cancelled|action_required)$'; then verdict=red; else verdict=green; fi
+              break
+            fi
+            sleep 20
+          done
+          echo "$runs"
+          if [ "$verdict" != green ]; then
+            echo "::warning::vérification non verte ($verdict) : PR #$PR laissée ouverte, main intact."
+            exit 0
+          fi
+          for i in 1 2 3 4 5; do
+            gh pr merge "$PR" --squash --delete-branch && exit 0
+            sleep $((i * 10))
+          done
+          echo "::warning::fusion différée (PR #$PR)"
 
       - name: Comment when constitution block
         if: steps.classify.outputs.decision == 'human-constitution'
