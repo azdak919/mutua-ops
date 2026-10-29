@@ -227,6 +227,23 @@ def check_leaf_id_hierarchy(findings: list[dict]) -> None:
                     )
 
 
+def _pack_dir_is_canadian(pack_dir: Path) -> bool:
+    """A short dir like packs/sk may be a real country (Slovakia), not a stale CA alias.
+
+    Only flag it when its pack files point at a CA path; when nothing readable says
+    otherwise, keep the old behaviour and flag it.
+    """
+    for pack_file in sorted(pack_dir.glob("*@*.json")):
+        try:
+            data = json.loads(pack_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        path = str(data.get("path") or data.get("leaf_path") or "").upper()
+        if path:
+            return path == "CA" or path.startswith("CA/")
+    return True
+
+
 def check_stale_pack_dirs(findings: list[dict]) -> None:
     """packs/qc must not exist once ca-qc is the canonical key."""
     pack_roots = [
@@ -239,7 +256,7 @@ def check_stale_pack_dirs(findings: list[dict]) -> None:
         for short in CA_SHORT:
             stale = root / short
             canon = root / f"ca-{short}"
-            if stale.is_dir():
+            if stale.is_dir() and _pack_dir_is_canadian(stale):
                 findings.append(
                     finding(
                         "stale_ca_pack_dir",
