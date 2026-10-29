@@ -331,6 +331,9 @@ def runtime_contract_missing(pack: dict) -> list[str]:
     return list(dict.fromkeys(missing))
 
 
+NAMES_FR = json.loads((Path(__file__).resolve().parent / "names_fr.json").read_text(encoding="utf-8"))
+
+
 def main() -> int:
     runtime = load_runtime_packs()
     if not runtime:
@@ -400,8 +403,9 @@ def main() -> int:
             "en": pack_src.get("name_en") or pack_src.get("name") or path,
             lang: pack_src.get("name") or path,
         }
-        if "fr" not in names and lang != "fr":
-            names["fr"] = names["en"]
+        # Nom français : champ name_fr de la feuille, sinon le catalogue
+        # scripts/names_fr.json ; l'anglais ne sert qu'en dernier recours.
+        names["fr"] = pack_src.get("name_fr") or NAMES_FR.get(lid) or names.get("fr") or names["en"]
 
         types = ensure_types(
             form_options.get("cooperative_types") or pack_src.get("types") or []
