@@ -248,7 +248,7 @@ def leaf_orientation(leaf_fs: Path) -> dict:
         data = json.loads(f.read_text(encoding="utf-8"))
     except Exception:
         return {}
-    return {k: data[k] for k in ("questions", "options", "rules", "types", "text") if k in data}
+    return {k: data[k] for k in ("questions", "options", "rules", "types", "text", "scope") if k in data}
 
 
 def jid_for_orientation(path: str, leaf_fs: Path) -> str:
@@ -784,6 +784,9 @@ def main() -> int:
     for jid in sorted(orientation_map):
         o = orientation_map[jid]
         entry = {k: o[k] for k in ("questions", "types")}
+        if o.get("scope"):
+            # Question préalable de champ d'application : propre à la feuille, jamais partagée.
+            entry["scope"] = o["scope"]
         trial_r = json.loads(json.dumps(shared_rules))
         if merge(trial_r, {"rules": o.get("rules", {}), "options": o.get("options", {})}):
             shared_rules.clear(); shared_rules.update(trial_r)
