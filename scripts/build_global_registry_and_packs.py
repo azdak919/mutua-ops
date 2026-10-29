@@ -793,10 +793,12 @@ def main() -> int:
         if o.get("scope"):
             # Question préalable de champ d'application : propre à la feuille, jamais partagée.
             entry["scope"] = o["scope"]
-        trial_r = json.loads(json.dumps(shared_rules))
-        if merge(trial_r, {"rules": o.get("rules", {}), "options": o.get("options", {})}):
-            shared_rules.clear(); shared_rules.update(trial_r)
-        else:
+        # Règles partagées seulement si identiques : une fusion additive donnerait à une feuille
+        # des règles qui ne sont pas les siennes (ex. points « worker » ajoutés à CA/QC).
+        own_r = {"rules": o.get("rules", {}), "options": o.get("options", {})}
+        if not shared_rules:
+            shared_rules.update(json.loads(json.dumps(own_r)))
+        elif shared_rules != own_r:
             entry["rules"] = o.get("rules", {})
             entry["options"] = o.get("options", {})
         entry["langs"] = sorted(o.get("text", {}))
