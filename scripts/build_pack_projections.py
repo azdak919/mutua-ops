@@ -84,6 +84,7 @@ def discover_leaves_from_blueprints():
             "path": path,
             "name": bp.get("name") or path,
             "name_en": bp.get("name_en") or bp.get("name") or path,
+            "name_fr": bp.get("name_fr"),
             "name_local": bp.get("name") or path,
             "status": bp.get("status") or "scaffold",
             "lang": bp.get("primary_language") or "en",
@@ -1043,6 +1044,8 @@ def main() -> int:
         pack = build_pack(leaf_for_pack, cname)
         pack["tier"] = tier
         pack["name_en"] = leaf.get("name_en") or leaf.get("name")
+        if leaf.get("name_fr"):
+            pack["name_fr"] = leaf["name_fr"]
         pack["countryName_en"] = cname_en
         packs[pack["key"]] = pack
         hub_entries.append(
