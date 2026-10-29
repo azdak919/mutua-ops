@@ -10,26 +10,24 @@ on:
         description: "Identifiants séparés par des espaces (vide = toutes)"
         required: false
         default: ""
-  workflow_run:
-    workflows: ["Global Runtime Sync"]
-    types: [completed]
+  # Anti-rebond : au plus un audit complet par jour (plus les audits ciblés à la demande).
+  # Plus de déclenchement à chaque synchro : chaque synchro annulait l'audit en cours.
   schedule:
-    - cron: "0 5 * * 1"
+    - cron: "0 5 * * *"
 
 permissions:
   contents: read
 
-# Lecture seule : un audit plus récent du même périmètre remplace l'ancien
-# (il audite de toute façon le main le plus récent). Un audit ciblé
-# (jurisdictions=…) a sa propre file et n'est jamais annulé par un audit complet.
+# Audit complet : file FIFO, jamais annulé (un audit coupé = minutes perdues).
+# Audit ciblé (jurisdictions=…) : sa propre file ; un nouveau du même périmètre remplace l'ancien.
 concurrency:
   group: pdf-audit-${{ github.event.inputs.jurisdictions || 'all' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.inputs.jurisdictions != '' && github.event.inputs.jurisdictions != null }}
+  queue: max
 
 jobs:
   pdf-audit:
     name: audit PDF (chaque type, annexes fr + en, loi archivée)
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:

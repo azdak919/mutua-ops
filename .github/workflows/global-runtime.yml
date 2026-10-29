@@ -31,6 +31,7 @@ permissions:
 jobs:
   global-runtime:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     concurrency:
       group: mutua-registry-writers
       cancel-in-progress: false
@@ -229,11 +230,12 @@ jobs:
           if-no-files-found: ignore
 
   studio-gate:
-    # Ne publie dans mutua-studio main que si l'e2e de la PR (code de main + données) est verte.
+    # Ouvre la PR de synchro ; la fusion est faite par Bot automerge (studio) à la fin d'une
+    # Vérification verte (e2e comprise). Aucun job n'attend en boucle (économie de minutes).
     needs: global-runtime
     if: needs.global-runtime.outputs.studio_branch != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     concurrency:
       group: mutua-studio-main-writers
       cancel-in-progress: false
@@ -255,39 +257,3 @@ jobs:
           set -euo pipefail
           url=$(gh pr create -R "$R" --head "$B" --base main --title "Synchro : registre et packs" --body "Généré par Global Runtime Sync (mutua-ops). Fusion automatique seulement si l'e2e est verte.")
           echo "num=${url##*/}" >> "$GITHUB_OUTPUT"
-      - name: Attendre l'e2e puis fusionner (sinon la PR reste ouverte)
-        run: |
-          set -euo pipefail
-          n="${{ steps.pr.outputs.num }}"
-          # API Actions (REST) : fonctionne avec un jeton fin sans permission « checks ».
-          sha=$(gh pr view "$n" -R "$R" --json headRefOid -q .headRefOid)
-          verdict=""
-          for i in $(seq 1 150); do
-            # PR en conflit (une synchro plus récente a déjà touché les mêmes packs) :
-            # GitHub ne lance pas ses vérifications ; elle est périmée, la suivante régénère.
-            m=$(gh pr view "$n" -R "$R" --json mergeable -q .mergeable)
-            if [ "$m" = CONFLICTING ]; then
-              gh pr close "$n" -R "$R" --delete-branch --comment "Périmée (conflit avec main) : la prochaine synchro régénère les packs." || true
-              echo "::notice::PR #$n périmée (conflit), fermée ; rien publié."
-              exit 0
-            fi
-            runs=$(gh api "repos/$R/actions/runs?head_sha=$sha&event=pull_request&per_page=50" -q '.workflow_runs[] | "\(.name)|\(.status)|\(.conclusion)"')
-            if echo "$runs" | grep -q '^Vérification|'; then
-              if ! echo "$runs" | grep -v '|completed|' | grep -q .; then
-                if echo "$runs" | grep -Eq '\|(failure|timed_out|cancelled|action_required)$'; then verdict=red; else verdict=green; fi
-                break
-              fi
-            fi
-            sleep 20
-          done
-          echo "$runs"
-          if [ "$verdict" = green ]; then
-            for i in 1 2 3 4 5; do
-              gh pr merge "$n" -R "$R" --squash --delete-branch && exit 0
-              sleep $((i * 10))
-            done
-            echo "::error::fusion impossible"; exit 1
-          fi
-          if [ -z "$verdict" ]; then echo "::warning::vérifications absentes après 50 min sur PR #$n : PR laissée ouverte."; exit 0; fi
-          gh pr comment "$n" -R "$R" --body "e2e rouge : rien n'est publié dans main. La prochaine synchro remplacera cette PR une fois le code corrigé." || true
-          echo "::warning::e2e rouge sur la synchro studio PR #$n : main reste intact."
