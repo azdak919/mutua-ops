@@ -101,7 +101,7 @@ def scaffold_leaf(leaf: dict, country_name: str) -> list[str]:
 
 ## Fill order
 
-1. Confirm official statute name + citation in `REF/BLUEPRINT.json` and `CONCORDANCE_BOT.md`.
+1. Confirm official statute name + citation in `REF/BLUEPRINT.json`.
 2. Map Core intents in `INTENT_MAP.md`.
 3. Draft `CONCORDANCE.md` / `STATUTS_TYPE.md` / `REGLEMENT_REGIE_INTERNE.md` under **local law only**.
 4. When ready for deeper enrichment: raise grade via the Registry build (S0→S1→S2) after source confirmation.
