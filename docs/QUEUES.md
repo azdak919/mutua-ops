@@ -23,3 +23,7 @@ La synchro ne pousse plus directement dans mutua-studio main. Elle pousse une br
 Le déploiement Pages du hub est géré par GitHub (« pages build and deployment »), qui sérialise déjà ses propres déploiements.
 
 Note : la protection de branche et la merge queue ne sont pas offertes sur les dépôts privés du plan gratuit ; le job `studio-gate` les remplace.
+
+## Bot automerge (les 4 dépôts)
+
+Une PR `bot/*` n'est fusionnée qu'après une Vérification verte sur cette PR (attente dans le job, via l'API Actions). Sinon elle reste ouverte et main reste intact. Avant, `--auto` sans protection de branche fusionnait immédiatement, même en rouge.
