@@ -440,7 +440,7 @@ _DEFAULT_RFC_TEMPLATE = """\
 # RFC [NUMBER]: [Title of Proposal]
 
 **Proposer:** [Name]
-**Status:** Draft
+**Status:** Proposed
 **Date Submitted:** YYYY-MM-DD
 
 ---
