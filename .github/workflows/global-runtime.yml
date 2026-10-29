@@ -183,6 +183,30 @@ jobs:
           git commit -s -m 'bot(sync): accompagnement.json depuis mutua-jurisdictions'
           git push origin "$b"
           gh pr create --repo azdak919/mutua --head "$b" --base main --title 'Synchro : accompagnement.json' --body 'Genere par Global Runtime Sync depuis mutua-jurisdictions/registry/accompagnement.json.'
+      - name: Hub - registre, hub-index et projections (PR)
+        if: steps.kill.outputs.paused != '1'
+        env:
+          MUTUA_HUB_ROOT: ${{ github.workspace }}/mutua
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua/spec
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd mutua
+          git checkout -q main && git checkout -- . 2>/dev/null || true
+          if [ -f scripts/sync-registry.mjs ]; then node scripts/sync-registry.mjs; fi
+          python3 ../mutua-ops/scripts/build_ui_projections.py
+          files="assets/data/registry.json assets/data/orientation.json assets/data/hub-index.json assets/data/status"
+          git status --porcelain -- $files | grep -q . || { echo 'Hub deja a jour.'; exit 0; }
+          if gh pr list --repo azdak919/mutua --state open --json headRefName -q '.[].headRefName' | grep -q '^bot/registry-'; then echo 'PR deja ouverte.'; exit 0; fi
+          b="bot/registry-$(date -u +%Y%m%d%H%M)"
+          git checkout -b "$b"
+          for f in assets/data/registry.json assets/data/orientation.json assets/data/hub-index.json; do git add "$f"; done
+          for f in assets/data/status/*.json; do git add "$f"; done
+          git commit -s -m 'bot(sync): registre, hub-index et projections depuis mutua-jurisdictions'
+          git push origin "$b"
+          gh pr create --repo azdak919/mutua --head "$b" --base main --title 'Synchro : registre et Atlas' --body 'Genere par Global Runtime Sync : registry.json, orientation.json, hub-index.json et projections de statut.'
       - if: always()
         uses: actions/upload-artifact@v4
         with:
