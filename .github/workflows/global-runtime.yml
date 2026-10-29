@@ -159,6 +159,24 @@ jobs:
               [ "$ok" = 1 ] || { echo "::error::could not push mutua-jurisdictions main"; exit 1; }
             fi
           fi
+      - name: Hub - accompagnement.json genere (PR)
+        if: steps.kill.outputs.paused != '1'
+        env:
+          MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
+          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd mutua
+          [ -f scripts/sync-accompagnement.mjs ] || { echo 'Script absent du hub.'; exit 0; }
+          node scripts/sync-accompagnement.mjs
+          git status --porcelain -- assets/data/accompagnement.json | grep -q . || { echo 'Deja a jour.'; exit 0; }
+          if gh pr list --repo azdak919/mutua --state open --json headRefName -q '.[].headRefName' | grep -q '^bot/accompagnement-'; then echo 'PR deja ouverte.'; exit 0; fi
+          b="bot/accompagnement-$(date -u +%Y%m%d%H%M)"
+          git checkout -b "$b"
+          git add assets/data/accompagnement.json
+          git commit -s -m 'bot(sync): accompagnement.json depuis mutua-jurisdictions'
+          git push origin "$b"
+          gh pr create --repo azdak919/mutua --head "$b" --base main --title 'Synchro : accompagnement.json' --body 'Genere par Global Runtime Sync depuis mutua-jurisdictions/registry/accompagnement.json.'
       - if: always()
         uses: actions/upload-artifact@v4
         with:
