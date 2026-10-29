@@ -23,6 +23,12 @@ permissions:
   contents: read
   pull-requests: write
 
+# Une seule synchro à la fois : deux exécutions simultanées (push + dispatch)
+# génèrent les mêmes fichiers et la seconde échoue sur des conflits de rebase.
+concurrency:
+  group: global-runtime-sync
+  cancel-in-progress: false
+
 jobs:
   global-runtime:
     runs-on: ubuntu-latest
