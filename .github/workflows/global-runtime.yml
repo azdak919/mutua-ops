@@ -210,7 +210,26 @@ jobs:
           python3 ../mutua-ops/scripts/build_ui_projections.py
           files="assets/data/registry.json assets/data/orientation.json assets/data/hub-index.json assets/data/status"
           git status --porcelain -- $files | grep -q . || { echo 'Hub deja a jour.'; exit 0; }
-          if gh pr list --repo azdak919/mutua --state open --json headRefName -q '.[].headRefName' | grep -q '^bot/registry-'; then echo 'PR deja ouverte.'; exit 0; fi
+          existing=$(gh pr list --repo azdak919/mutua --state open --json headRefName -q '.[].headRefName' | grep '^bot/registry-' | head -1 || true)
+          if [ -n "$existing" ]; then
+            # PR ouverte : on la met a jour (commit normal, sans force-push) au lieu de la laisser perimee.
+            tmp=$(mktemp -d)
+            cp -r assets/data/registry.json assets/data/orientation.json assets/data/hub-index.json assets/data/status "$tmp"/
+            git checkout -- . && git clean -fdq -- assets/data/status
+            git fetch -q --unshallow origin 2>/dev/null || true
+            git fetch -q origin "$existing" main
+            git checkout -q -B "$existing" "origin/$existing"
+            git merge -q --no-edit -X theirs origin/main || { git merge --abort || true; echo "::warning::fusion de main dans $existing impossible"; exit 0; }
+            cp -r "$tmp"/registry.json "$tmp"/orientation.json "$tmp"/hub-index.json assets/data/
+            cp -r "$tmp"/status/. assets/data/status/
+            git status --porcelain -- $files | grep -q . || { git push -q origin "HEAD:$existing" || true; echo 'PR deja a jour (main fusionnee).'; exit 0; }
+            for f in assets/data/registry.json assets/data/orientation.json assets/data/hub-index.json; do git add "$f"; done
+            for f in assets/data/status/*.json; do git add "$f"; done
+            git commit -q -s -m 'bot(sync): mise a jour du registre, hub-index et projections'
+            git push origin "HEAD:$existing"
+            echo "PR $existing mise a jour."
+            exit 0
+          fi
           b="bot/registry-$(date -u +%Y%m%d%H%M)"
           git checkout -b "$b"
           for f in assets/data/registry.json assets/data/orientation.json assets/data/hub-index.json; do git add "$f"; done
