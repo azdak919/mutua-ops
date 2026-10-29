@@ -69,4 +69,4 @@ Ops possède les bots, workflows et générateurs; il ne possède aucune vérit�
 
 ## Auteur
 
-Mutua est une œuvre de **Charles Tison** (© 2026). Le dépôt est hébergé par le compte GitHub `azdak919`. Coordonnées : voir `AUTHORS`.
+Mutua est une œuvre de **Charles Tison** (© 2026). Le dépôt est hébergé par le compte GitHub `azdak919`. Coordonnées : [charles@tison.pro](mailto:charles@tison.pro) (voir `AUTHORS`).
