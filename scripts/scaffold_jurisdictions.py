@@ -119,7 +119,7 @@ def scaffold_leaf(leaf: dict, country_name: str) -> list[str]:
 **schema_version:** 1.0
 **last_reviewed:** {TODAY}
 **core_intents_ref:** 00_CORE/core_intents.json
-**status:** draft scaffold
+**status:** generated template
 
 > Maps universal Core intent IDs → local expression.  
 > **Local statute always wins.** Fill legal synonyms after verifying the law.
