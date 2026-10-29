@@ -106,7 +106,7 @@ def main() -> int:
             ):
                 errors.append(f"{key}: Ontario place examples leaked into pack.examples")
             # Australia states must not show Canadian cities
-            if path.upper().startswith("AU/") and (
+            if path.upper().startswith(("AU/", "AUS/")) and (
                 "Toronto" in blob or "Montréal" in blob or "Montreal" in blob or "Winnipeg" in blob
             ):
                 errors.append(f"{key}: non-Australian city in examples")

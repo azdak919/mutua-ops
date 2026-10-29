@@ -532,7 +532,8 @@ def main() -> int:
             "langDefault": (ui_contract.get("language") or pack_src.get("uiLang") or pack_src.get("langDefault") or lang),
             "uiLang": ui_contract.get("language") or pack_src.get("uiLang") or lang,
             "province": pack_src.get("province") or pack_src.get("name") or path,
-            "countryCodes": pack_src.get("countryCodes") or path.split("/")[0].lower(),
+            # "" = pas de code ISO (ex. AU = Union africaine) : ne pas retomber sur la tête du chemin.
+            "countryCodes": pack_src["countryCodes"] if "countryCodes" in pack_src else path.split("/")[0].lower(),
             "stateNames": pack_src.get("stateNames") or [str(pack_src.get("name") or path).lower()],
             "regionMode": region_contract.get("mode") or pack_src.get("regionMode") or "text",
             "regionLabelFr": region_contract.get("label") or pack_src.get("regionLabelFr") or "Région",
@@ -606,7 +607,12 @@ def main() -> int:
         )
         packs_written += 1
 
+        # Pays : champ « country » du BLUEPRINT (AUS/* → AU ; AU = Union africaine → XAU), sinon tête du chemin.
         country = path.split("/")[0] if "/" in path else path
+        try:
+            country = json.loads((leaf_fs / "REF" / "BLUEPRINT.json").read_text(encoding="utf-8")).get("country") or country
+        except (OSError, ValueError):
+            pass
         subdiv = path.split("/")[1] if "/" in path else None
         pub_override = leaf_publication_override(leaf_fs)
         langs = leaf_languages(leaf_fs, lang)
