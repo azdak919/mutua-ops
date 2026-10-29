@@ -236,6 +236,28 @@ def leaf_publication_override(leaf_fs: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+orientation_map: dict = {}
+
+
+def leaf_orientation(leaf_fs: Path) -> dict:
+    """Lire la table du questionnaire d'orientation de la feuille (orientation.json)."""
+    f = leaf_fs / "orientation.json"
+    if not f.exists():
+        return {}
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return {k: data[k] for k in ("questions", "options", "rules", "types", "text") if k in data}
+
+
+def jid_for_orientation(path: str, leaf_fs: Path) -> str:
+    try:
+        return json.loads((leaf_fs / "orientation.json").read_text(encoding="utf-8"))["jurisdiction"]
+    except Exception:
+        return path.lower().replace("/", "-")
+
+
 def leaf_languages(leaf_fs: Path, lang: str) -> dict:
     """Lire la table des langues de la feuille (languages.json).
 
@@ -588,6 +610,9 @@ def main() -> int:
         subdiv = path.split("/")[1] if "/" in path else None
         pub_override = leaf_publication_override(leaf_fs)
         langs = leaf_languages(leaf_fs, lang)
+        orient = leaf_orientation(leaf_fs)
+        if orient:
+            orientation_map[jid_for_orientation(path, leaf_fs)] = orient
         langs["ui_ready"] = langs["default"] in coverage["ui"]
         langs["doc_ready"] = langs["default"] in coverage["doc"]
         langs["fallback"] = "" if langs["ui_ready"] else "en"
@@ -739,6 +764,51 @@ def main() -> int:
     lang_path = OUT_ASSETS / "languages.js"
     if not lang_path.exists() or lang_path.read_text(encoding="utf-8") != lang_js:
         lang_path.write_text(lang_js, encoding="utf-8")
+
+    # Questionnaire d'orientation (tables des feuilles) pour le Studio et la vitrine.
+    # Textes mis en commun par langue (identiques d'une feuille à l'autre) ;
+    # une feuille qui les adapte garde ses propres textes.
+    shared: dict = {}
+    shared_rules: dict = {}
+    leaves_out: dict = {}
+
+    def merge(dst, src):
+        for k, v in src.items():
+            if isinstance(v, dict):
+                if not merge(dst.setdefault(k, {}), v):
+                    return False
+            elif dst.setdefault(k, v) != v:
+                return False
+        return True
+
+    for jid in sorted(orientation_map):
+        o = orientation_map[jid]
+        entry = {k: o[k] for k in ("questions", "types")}
+        trial_r = json.loads(json.dumps(shared_rules))
+        if merge(trial_r, {"rules": o.get("rules", {}), "options": o.get("options", {})}):
+            shared_rules.clear(); shared_rules.update(trial_r)
+        else:
+            entry["rules"] = o.get("rules", {})
+            entry["options"] = o.get("options", {})
+        entry["langs"] = sorted(o.get("text", {}))
+        own = {}
+        for l, t in o.get("text", {}).items():
+            trial = json.loads(json.dumps(shared.get(l, {})))
+            if merge(trial, t):
+                shared[l] = trial
+            else:
+                own[l] = t
+        if own:
+            entry["text"] = own
+        leaves_out[jid] = entry
+    orient_json = json.dumps({"rules": shared_rules.get("rules", {}), "options": shared_rules.get("options", {}), "text": shared, "leaves": leaves_out}, ensure_ascii=False, sort_keys=True)
+    orient_js = (
+        "/* Généré par mutua-ops depuis <feuille>/orientation.json — ne pas modifier à la main. */\n"
+        "window.MutuaOrientation = " + orient_json + ";\n"
+    )
+    for target, body in ((OUT_ASSETS / "orientation.js", orient_js), (JUR / "registry" / "orientation.json", orient_json + "\n")):
+        if not target.exists() or target.read_text(encoding="utf-8") != body:
+            target.write_text(body, encoding="utf-8")
 
     print(f"[registry] jurisdictions={len(jurisdictions)} packs_written={packs_written}")
     print(f"[registry] wrote {OUT_REG_CANON}")
