@@ -68,4 +68,6 @@ Le compte azdak919 (plan Free) a 3 000 minutes Actions incluses par mois pour le
 
 **Adaptations auto-hébergé** : port du serveur de test choisi dynamiquement (`CI_PORT`, le box est partagé), `python -m pip` (Debian bloque le pip système), Python 3.12 préinstallé dans le cache d'outils du box.
 
-**Limite connue** : le box n'a pas de systemd ; après un redémarrage du box, relancer `setsid nohup /home/box/gh-runners/supervise.sh &`. En attendant, les jobs restent en file (pas d'échec, pas de courriel).
+**Redémarrage automatique (sans systemd)** : le box n'a ni systemd ni crontab. `ops/box-runner/ensure-supervisor.sh` (copié dans `/home/box/gh-runners/`) est appelé à la fin de `~/.bashrc` et `~/.profile` : à chaque ouverture de shell sur le box (toute session d'agent), il lit `.supervise.pid` et relance `supervise.sh` via `setsid -f` s'il ne tourne plus. `supervise.sh` (pidfile anti-doublon) vérifie toutes les 60 s chaque `*/.runner` et relance `run.sh` des runners absents, puis appelle `detector.sh`. Testé : superviseur + un runner tués → relancés au shell suivant. Relance manuelle possible : `bash /home/box/gh-runners/ensure-supervisor.sh`. En attendant, les jobs restent en file (pas d'échec, pas de courriel).
+
+**Dépôts couverts** (RUNNER_MODE=self, runner dédié, label `box` ou `mutua`) : mutua, mutua-studio, mutua-jurisdictions, mutua-ops, focus-group, claw-kit, rate-my-fonctionnaire, a-hauteur-deau-kiamika. Jamais de runner sur un dépôt public ; mutua-spec (archivé) exclu.
