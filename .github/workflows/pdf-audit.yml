@@ -51,19 +51,22 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: mutua-studio
       - run: sudo apt-get install -y poppler-utils poppler-data
+      - name: Port libre (runner partagé)
+        run: echo "CI_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')" >> "$GITHUB_ENV"
+
       - name: Serveur statique
         working-directory: mutua-studio
         run: |
-          nohup python3 -m http.server 4181 --bind 127.0.0.1 >"$RUNNER_TEMP/http.log" 2>&1 &
+          nohup python3 -m http.server "$CI_PORT" --bind 127.0.0.1 >"$RUNNER_TEMP/http.log" 2>&1 &
           for i in $(seq 1 20); do
-            curl -fsS http://127.0.0.1:4181/web/generate.html >/dev/null && exit 0
+            curl -fsS http://127.0.0.1:${CI_PORT}/web/generate.html >/dev/null && exit 0
             sleep 1
           done
           cat "$RUNNER_TEMP/http.log"; exit 1
       - name: Audit PDF
         working-directory: mutua-studio
         env:
-          MUTUA_TEST_BASE: http://127.0.0.1:4181
+          MUTUA_TEST_BASE: http://127.0.0.1:${{ env.CI_PORT }}
           MUTUA_PDF_OUT: ${{ runner.temp }}/pdf-audit
           MUTUA_JUR_ARCHIVE: ${{ github.workspace }}/mutua-jurisdictions
           MUTUA_E2E_CONCURRENCY: "4"
