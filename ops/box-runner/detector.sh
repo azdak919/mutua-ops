@@ -7,7 +7,7 @@
 # Ne lit ni n'affiche aucun jeton ; n'utilise que gh (déjà authentifié).
 set -u
 O=azdak919
-REPOS="mutua mutua-studio mutua-jurisdictions mutua-ops"
+REPOS="mutua mutua-studio mutua-jurisdictions mutua-ops focus-group claw-kit rate-my-fonctionnaire a-hauteur-deau-kiamika"
 D=/home/box/gh-runners
 STATE=$D/.mode; LAST=$D/.last-canary
 now=$(date +%s)
