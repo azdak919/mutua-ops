@@ -47,3 +47,25 @@ Hypothèse : environ 10 synchros, 20 fusions Studio et 15 PR bot par jour.
 | `timeout-minutes` partout (DCO 5, tests 10, synchro 20, gate 5) | jobs bloqués jusqu'à 360 min | plafonnés | évite les pires cas |
 
 Total estimé : **~600 à 1 100 minutes économisées par jour**.
+
+## Quota Actions
+
+Le compte azdak919 (plan Free) a 3 000 minutes Actions incluses par mois pour les repos privés, sans budget payant (0 $, « Usage blocked »). Quand le quota est épuisé, GitHub refuse les jobs hébergés : échec en 3 s, 0 étape, aucun runner.
+
+**Bascule automatique, sans paiement ni action humaine**
+
+- Chaque job des 4 repos Mutua utilise :
+  `runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-24.04' }}`
+  La variable de repo `RUNNER_MODE` est lue au moment de la mise en file : aucun job supplémentaire, rien ne consomme de minutes quand le quota est bloqué.
+- Runners auto-hébergés sur le box (`/home/box/gh-runners`), un par repo privé Mutua (deux pour mutua et mutua-studio), étiquettes `self-hosted, linux, mutua`. Jamais enregistrés sur un repo public (le-radar, le-kiosque).
+- `ops/box-runner/supervise.sh` relance tout runner arrêté (toutes les 60 s) et appelle le détecteur.
+- `ops/box-runner/detector.sh` :
+  - mode `github` : si un job a échoué sans runner (0 étape, `runner_name` vide) dans les 30 dernières minutes, il met `RUNNER_MODE=self` sur les 4 repos (le quota est commun au compte) ;
+  - mode `self` : toutes les 6 h, il lance `quota-canary.yml` (toujours hébergé, `continue-on-error`, donc aucun courriel d'échec) ; si le job a vraiment tourné sur un runner GitHub, il remet `RUNNER_MODE=github`.
+- `ops/box-runner/health.sh` (toutes les 10 min) : écrit `/home/box/gh-runners/health.json` (`ok:false` et la liste `down` si un repo n'a aucun runner en ligne) et journalise dans `health.log`.
+
+**Files d'attente** : les groupes de concurrence ne changent pas. Sur le box, DCO et Vérification ont chacun leur runner libre ; l'audit PDF complet (quotidien) et l'e2e passent par la même file sans bloquer DCO.
+
+**Adaptations auto-hébergé** : port du serveur de test choisi dynamiquement (`CI_PORT`, le box est partagé), `python -m pip` (Debian bloque le pip système), Python 3.12 préinstallé dans le cache d'outils du box.
+
+**Limite connue** : le box n'a pas de systemd ; après un redémarrage du box, relancer `setsid nohup /home/box/gh-runners/supervise.sh &`. En attendant, les jobs restent en file (pas d'échec, pas de courriel).
