@@ -27,3 +27,7 @@ Note : la protection de branche et la merge queue ne sont pas offertes sur les d
 ## Bot automerge (les 4 dépôts)
 
 Une PR `bot/*` n'est fusionnée qu'après une Vérification verte sur cette PR (attente dans le job, via l'API Actions). Sinon elle reste ouverte et main reste intact. Avant, `--auto` sans protection de branche fusionnait immédiatement, même en rouge.
+
+## Garde-fou « CI cible verte »
+
+Avant de pousser le registre dans mutua-jurisdictions main, la synchro vérifie que la CI du dernier commit de main n'a pas échoué et que la dernière Vérification est verte. Sinon le push est retenu (avertissement, pas d'échec) et la synchro suivante reprend seule. Côté Studio, ce rôle est tenu par `studio-gate` (PR + e2e).

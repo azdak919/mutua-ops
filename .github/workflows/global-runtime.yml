@@ -148,6 +148,17 @@ jobs:
         run: |
           set -euo pipefail
           cd mutua-jurisdictions
+          # Garde-fou : ne pas pousser si la CI de main n'est pas verte (ou ne tourne pas).
+          # La synchro suivante reprend seule dès que la CI redevient verte.
+          export GH_TOKEN="$MUTUA_BOT_TOKEN"
+          J=azdak919/mutua-jurisdictions
+          head=$(gh api "repos/$J/commits/main" -q .sha)
+          bad=$(gh api "repos/$J/actions/runs?head_sha=$head&per_page=30" -q '[.workflow_runs[] | select(.status=="completed" and (.conclusion=="failure" or .conclusion=="startup_failure" or .conclusion=="timed_out"))] | length')
+          last=$(gh api "repos/$J/actions/workflows/verification.yml/runs?branch=main&status=completed&per_page=1" -q '.workflow_runs[0].conclusion // "none"')
+          if [ "$bad" != 0 ] || [ "$last" != success ]; then
+            echo "::warning::CI de mutua-jurisdictions main pas verte (échecs sur $head : $bad, dernière Vérification : $last) : push du registre retenu, reprise automatique à la prochaine synchro."
+            exit 0
+          fi
           if git status --porcelain | grep -q .; then
             git fetch origin main 2>/dev/null || true
             git add -A
