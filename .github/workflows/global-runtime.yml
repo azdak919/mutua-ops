@@ -66,9 +66,9 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.kill.outputs.paused != '1'
         with:
-          repository: azdak919/mutua-spec
+          repository: azdak919/mutua
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
-          path: mutua-spec
+          path: mutua
       - uses: actions/checkout@v4
         if: steps.kill.outputs.paused != '1'
         with:
@@ -83,7 +83,7 @@ jobs:
       - env:
           MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
           MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
-          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua/spec
           MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
         run: bash mutua-ops/scripts/ci/assert_roots.sh
       - run: |
@@ -95,7 +95,7 @@ jobs:
         env:
           MUTUA_OPS_ROOT: ${{ github.workspace }}/mutua-ops
           MUTUA_JURISDICTIONS_ROOT: ${{ github.workspace }}/mutua-jurisdictions
-          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua-spec
+          MUTUA_SPEC_ROOT: ${{ github.workspace }}/mutua/spec
           MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
         run: |
           PROMOTE="${{ inputs.promote_planned || 'false' }}"
