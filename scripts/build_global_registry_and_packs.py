@@ -218,6 +218,24 @@ def complete_pack_runtime(pack: dict) -> dict:
     return pack
 
 
+def leaf_publication_override(leaf_fs: Path) -> dict:
+    """Lire la décision de publication propre à la feuille (publication.json).
+
+    Le registre est régénéré à chaque exécution : une modification faite à la
+    main dans registry.json (ex. masquer l'Union africaine du Studio) était
+    écrasée par le bot suivant, qui republiait la juridiction et cassait l'e2e.
+    La décision vit donc dans la feuille et le générateur la respecte.
+    """
+    f = leaf_fs / "publication.json"
+    if not f.exists():
+        return {}
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def keep_if_unchanged(path: Path, pack_body: dict) -> dict:
     """Rendre le pack déjà sur disque si seule la provenance a bougé.
 
@@ -529,42 +547,48 @@ def main() -> int:
 
         country = path.split("/")[0] if "/" in path else path
         subdiv = path.split("/")[1] if "/" in path else None
-        jurisdictions.append(
-            {
-                "id": pack_id,
-                "country": country,
-                "subdivision": subdiv,
-                "names": names,
-                "deposit_languages": [lang],
-                # Langue du territoire d'abord, puis les langues de repli. Un
-                # list(set(...)) rendait l'ordre dépendant du hachage : chaque
-                # exécution réécrivait registre et content_hash sans changement
-                # réel, et les bots repoussaient 300 fichiers pour rien.
-                "ui_languages": [lang] + [c for c in ("en", "fr") if c != lang],
-                "status": status,
-                "grade": grade,
-                "spec_compat": ">=1.0 <2.0",
-                "leaf_path": path,
-                "current_leaf_version": ver,
-                "current_pack_version": ver,
-                "last_verified": last_verified,
-                "maintainer_status": "maintained" if grade != "SX" else "unknown",
-                "law_name": law.get("name") or "",
-                "source_url": law.get("source_url") or "",
-                "legal_system": pack_src.get("legal_system") or "",
-                "publication": {
-                    "visible_in_atlas": grade != "SX",
-                    "visible_in_studio": grade != "SX",
-                },
-                "pack": {
-                    "path": f"packs/{pack_id}/{fname}",
-                    "content_hash": pack_body["contentHash"],
-                    "source_commit": source_commit,
-                    "readiness": pack_body["runtimeReadiness"],
-                    "depth_signal": pack_body.get("depthSignal"),
-                },
-            }
-        )
+        pub_override = leaf_publication_override(leaf_fs)
+        publication = {
+            "visible_in_atlas": grade != "SX",
+            "visible_in_studio": grade != "SX",
+        }
+        for flag in ("visible_in_atlas", "visible_in_studio"):
+            if pub_override.get(flag) is False:
+                publication[flag] = False
+        entry = {
+            "id": pack_id,
+            "country": country,
+            "subdivision": subdiv,
+            "names": names,
+            "deposit_languages": [lang],
+            # Langue du territoire d'abord, puis les langues de repli. Un
+            # list(set(...)) rendait l'ordre dépendant du hachage : chaque
+            # exécution réécrivait registre et content_hash sans changement
+            # réel, et les bots repoussaient 300 fichiers pour rien.
+            "ui_languages": [lang] + [c for c in ("en", "fr") if c != lang],
+            "status": status,
+            "grade": grade,
+            "spec_compat": ">=1.0 <2.0",
+            "leaf_path": path,
+            "current_leaf_version": ver,
+            "current_pack_version": ver,
+            "last_verified": last_verified,
+            "maintainer_status": "maintained" if grade != "SX" else "unknown",
+            "law_name": law.get("name") or "",
+            "source_url": law.get("source_url") or "",
+            "legal_system": pack_src.get("legal_system") or "",
+            "publication": publication,
+            "pack": {
+                "path": f"packs/{pack_id}/{fname}",
+                "content_hash": pack_body["contentHash"],
+                "source_commit": source_commit,
+                "readiness": pack_body["runtimeReadiness"],
+                "depth_signal": pack_body.get("depthSignal"),
+            },
+        }
+        if isinstance(pub_override.get("soon_reason"), dict):
+            entry["soon_reason"] = pub_override["soon_reason"]
+        jurisdictions.append(entry)
 
     jurisdictions.sort(key=lambda x: x["id"])
 
