@@ -123,5 +123,14 @@
   "us-wi": "Wisconsin",
   "us-wv": "Virginie-Occidentale",
   "us-wy": "Wyoming",
-  "za": "Afrique du Sud"
+  "za": "Afrique du Sud",
+  "aus-act": "Territoire de la capitale australienne",
+  "aus-nsw": "Nouvelle-Galles du Sud",
+  "aus-nt": "Territoire du Nord",
+  "aus-qld": "Queensland",
+  "aus-sa": "Australie-Méridionale",
+  "aus-tas": "Tasmanie",
+  "aus-vic": "Victoria",
+  "aus-wa": "Australie-Occidentale",
+  "aus": "Australie"
 }

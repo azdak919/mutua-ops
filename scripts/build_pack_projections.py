@@ -705,7 +705,7 @@ def resolve_coop_types(key: str, path: str, lang: str, leaf: dict) -> list:
     _nm = (leaf.get("name") or "").lower()
     if path.upper() == "AU" and ("african" in _nm or "africaine" in _nm):
         return [dict(t) for t in TYPES_GENERIC_EN]
-    if country == "AU" or key.startswith("au-"):
+    if country in ("AU", "AUS") or key.startswith(("au-", "aus-")) or key == "aus":
         return [dict(t) for t in TYPES_AU]
     if country == "FR" or key == "fr":
         return [dict(t) for t in TYPES_FR]
@@ -833,7 +833,7 @@ COUNTRY_PRIMARY_LANG: dict[str, str] = {
     "VN": "vi", "ID": "id", "MY": "ms", "PH": "tl",
     "SA": "ar", "AE": "ar", "EG": "ar", "MA": "ar", "DZ": "ar", "TN": "ar",
     "IL": "he", "IR": "fa",
-    "IN": "en", "AU": "en", "NZ": "en", "GB": "en", "UK": "en", "US": "en",
+    "IN": "en", "AU": "en", "AUS": "en", "NZ": "en", "GB": "en", "UK": "en", "US": "en",
     "IE": "en", "ZA": "en", "NG": "en", "KE": "en", "GH": "en",
     "CA": "en",  # provinces override via form_options (QC → fr)
 }
@@ -894,6 +894,9 @@ def build_pack(leaf: dict, country_name: str) -> dict:
     cc = path.split("/")[0].lower()
     if cc == "uk":
         cc = "gb"
+    # Australie : AUS/ (AU/ = Union africaine) → ISO au
+    if cc == "aus":
+        cc = "au"
     # African Union coordination (path "AU" alone) is not Australia (ISO au).
     # Names may be EN “African Union” or FR “Union africaine”.
     _blob = f"{leaf.get('name') or ''} {country_name or ''}".lower()
