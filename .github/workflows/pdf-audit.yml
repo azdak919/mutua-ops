@@ -28,7 +28,7 @@ concurrency:
 jobs:
   pdf-audit:
     name: audit PDF (chaque type, annexes fr + en, loi archivée)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-24.04' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4

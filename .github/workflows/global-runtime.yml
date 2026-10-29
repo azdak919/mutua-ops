@@ -30,7 +30,7 @@ permissions:
 #   PR dont l'e2e doit être verte (garde-fou automatique, aucune approbation).
 jobs:
   global-runtime:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
     concurrency:
       group: mutua-registry-writers
@@ -234,7 +234,7 @@ jobs:
     # Vérification verte (e2e comprise). Aucun job n'attend en boucle (économie de minutes).
     needs: global-runtime
     if: needs.global-runtime.outputs.studio_branch != ''
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     concurrency:
       group: mutua-studio-main-writers
