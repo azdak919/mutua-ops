@@ -501,6 +501,7 @@ def main() -> int:
                 "name": law.get("name") or "Local co-operative statute (verify)",
                 "source_url": law.get("source_url") or "",
                 "registry": law.get("registry") or "",
+                **({"citation": law["citation"]} if law.get("citation") else {}),
             },
             "legalSources": [
                 {
