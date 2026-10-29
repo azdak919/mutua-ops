@@ -365,8 +365,8 @@ def main() -> int:
                     last_verified = candidate
             except Exception:
                 pass
-        if not last_verified:
-            last_verified = today if grade != "SX" else None
+        # Relance phase 0 : jamais de date inventée. Sans vérification réelle,
+        # la juridiction reste « non vérifiée » (null).
 
         lang = pack_src.get("lang") or pack_src.get("langDefault") or "en"
         form_options = pack_src.get("formOptions") or {}
