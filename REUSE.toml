@@ -5,13 +5,13 @@ SPDX-PackageDownloadLocation = "https://github.com/azdak919/mutua-ops"
 [[annotations]]
 path = ["**"]
 precedence = "closest"
-SPDX-FileCopyrightText = "azdak919"
+SPDX-FileCopyrightText = "2026 Charles Tison"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
 path = ["**/*.md"]
 precedence = "closest"
-SPDX-FileCopyrightText = "azdak919"
+SPDX-FileCopyrightText = "2026 Charles Tison"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
