@@ -76,9 +76,11 @@ def discover_leaves_from_blueprints():
         path = str(rel).replace("\\", "/")
         law_name = ""
         source_url = ""
+        law_citation = ""
         for m in bp.get("monitored_laws") or []:
             law_name = m.get("name") or law_name
             source_url = m.get("source_url") or source_url
+            law_citation = m.get("citation") or ""
             break
         leaf = {
             "path": path,
@@ -91,6 +93,7 @@ def discover_leaves_from_blueprints():
             "legal_system": bp.get("legal_system") or "unknown",
             "law_name": law_name or "Local co-operative statute (verify)",
             "source_url": source_url or "",
+            "law_citation": law_citation,
             "notes": bp.get("notes") or "",
             "examples": bp.get("examples"),
             "tier_hint": bp.get("tier") or "",
@@ -926,6 +929,7 @@ def build_pack(leaf: dict, country_name: str) -> dict:
             "name": law_name,
             "registry": leaf.get("registry") or "Local co-operative registry (verify)",
             "source_url": leaf.get("source_url") or "",
+            **({"citation": leaf["law_citation"]} if leaf.get("law_citation") else {}),
         },
         "lexicon": lex,
         "typeLabels": type_labels,
