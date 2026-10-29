@@ -12,6 +12,7 @@ on:
         type: choice
         options: ["false", "true"]
   push:
+    branches: [main]
     paths:
       - "scripts/build_pack_projections.py"
       - "scripts/build_global_registry_and_packs.py"
