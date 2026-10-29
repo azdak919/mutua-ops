@@ -23,15 +23,20 @@ permissions:
   contents: read
   pull-requests: write
 
-# Une seule synchro à la fois : deux exécutions simultanées (push + dispatch)
-# génèrent les mêmes fichiers et la seconde échoue sur des conflits de rebase.
-concurrency:
-  group: global-runtime-sync
-  cancel-in-progress: false
-
+# Files d'attente (voir docs/QUEUES.md) :
+# - mutua-registry-writers : un seul écrivain du registre (registry.json,
+#   RUNTIME_MANIFEST.json, packs) à la fois, FIFO, jamais annulé.
+# - mutua-studio-main-writers : la fusion dans mutua-studio main passe par une
+#   PR dont l'e2e doit être verte (garde-fou automatique, aucune approbation).
 jobs:
   global-runtime:
     runs-on: ubuntu-latest
+    concurrency:
+      group: mutua-registry-writers
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      studio_branch: ${{ steps.studio.outputs.branch }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -119,36 +124,30 @@ jobs:
         env:
           MUTUA_STUDIO_ROOT: ${{ github.workspace }}/mutua-studio
         run: python3 scripts/check_pack_isolation.py
-      - name: Push generated packs to main
+      - name: Studio - packs sur une branche bot (PR fusionnée seulement si l'e2e est verte)
+        id: studio
         if: steps.kill.outputs.paused != '1'
         env:
           MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
           GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
         run: |
           set -euo pipefail
           cd mutua-studio
-          if git status --porcelain | grep -q .; then
-            git fetch origin main 2>/dev/null || true
-            git add -A
-            git commit -s -m "bot(global): registry and pack sync [$(date -u +%Y-%m-%d)]"
-            if [[ -z "${MUTUA_BOT_TOKEN:-}" ]]; then
-              echo "::error::MUTUA_BOT_TOKEN required to push packs into mutua-studio"
-              git format-patch origin/main --stdout > "$GITHUB_WORKSPACE/global-studio.patch" || true
-              exit 1
-            fi
-            ok=0
-            for i in 1 2 3 4 5; do
-              if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
-              git rebase --abort 2>/dev/null || true
-              echo "::warning::studio push attempt $i failed, retrying…"
-              sleep $((i * 2))
-            done
-            [ "$ok" = 1 ] || { echo "::error::could not push mutua-studio main"; exit 1; }
-          else
-            echo "No studio changes."
-          fi
-          cd ../mutua-jurisdictions
+          if ! git status --porcelain | grep -q .; then echo "No studio changes."; exit 0; fi
+          b="bot/global-sync-$(date -u +%Y%m%d%H%M%S)"
+          git checkout -b "$b"
+          git add -A
+          git commit -s -m "bot(global): registry and pack sync [$(date -u +%Y-%m-%d)]"
+          git push origin "$b"
+          echo "branch=$b" >> "$GITHUB_OUTPUT"
+
+      - name: Jurisdictions - push du registre (pull --rebase + reprises)
+        if: steps.kill.outputs.paused != '1'
+        env:
+          MUTUA_BOT_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd mutua-jurisdictions
           if git status --porcelain | grep -q .; then
             git fetch origin main 2>/dev/null || true
             git add -A
@@ -217,3 +216,48 @@ jobs:
             mutua-jurisdictions/registry/registry.json
             mutua-jurisdictions/RUNTIME_MANIFEST.json
           if-no-files-found: ignore
+
+  studio-gate:
+    # Ne publie dans mutua-studio main que si l'e2e de la PR (code de main + données) est verte.
+    needs: global-runtime
+    if: needs.global-runtime.outputs.studio_branch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: mutua-studio-main-writers
+      cancel-in-progress: false
+      queue: max
+    env:
+      GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN }}
+      R: azdak919/mutua-studio
+      B: ${{ needs.global-runtime.outputs.studio_branch }}
+    steps:
+      - name: Remplacer les synchros plus anciennes encore ouvertes
+        run: |
+          set -euo pipefail
+          for n in $(gh pr list -R "$R" --state open --json number,headRefName -q ".[] | select(.headRefName | startswith(\"bot/global-sync-\")) | select(.headRefName != \"$B\") | .number"); do
+            gh pr close "$n" -R "$R" --delete-branch --comment "Remplacée par $B." || true
+          done
+      - name: Ouvrir la PR
+        id: pr
+        run: |
+          set -euo pipefail
+          url=$(gh pr create -R "$R" --head "$B" --base main --title "Synchro : registre et packs" --body "Généré par Global Runtime Sync (mutua-ops). Fusion automatique seulement si l'e2e est verte.")
+          echo "num=${url##*/}" >> "$GITHUB_OUTPUT"
+      - name: Attendre l'e2e puis fusionner (sinon la PR reste ouverte)
+        run: |
+          set -euo pipefail
+          n="${{ steps.pr.outputs.num }}"
+          for i in $(seq 1 30); do
+            gh pr checks "$n" -R "$R" --json name -q '.[].name' 2>/dev/null | grep -q . && break
+            sleep 10
+          done
+          if gh pr checks "$n" -R "$R" --watch --interval 20 --fail-fast; then
+            for i in 1 2 3 4 5; do
+              gh pr merge "$n" -R "$R" --squash --delete-branch && exit 0
+              sleep $((i * 10))
+            done
+            echo "::error::fusion impossible"; exit 1
+          fi
+          gh pr comment "$n" -R "$R" --body "e2e rouge : rien n'est publié dans main. La prochaine synchro remplacera cette PR une fois le code corrigé." || true
+          echo "::warning::e2e rouge sur la synchro studio PR #$n : main reste intact."

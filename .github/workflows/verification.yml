@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # PR : un nouveau push remplace la vérification périmée. main : jamais annulé.
+  group: verif-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: test
