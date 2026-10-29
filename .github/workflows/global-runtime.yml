@@ -252,6 +252,14 @@ jobs:
           sha=$(gh pr view "$n" -R "$R" --json headRefOid -q .headRefOid)
           verdict=""
           for i in $(seq 1 150); do
+            # PR en conflit (une synchro plus récente a déjà touché les mêmes packs) :
+            # GitHub ne lance pas ses vérifications ; elle est périmée, la suivante régénère.
+            m=$(gh pr view "$n" -R "$R" --json mergeable -q .mergeable)
+            if [ "$m" = CONFLICTING ]; then
+              gh pr close "$n" -R "$R" --delete-branch --comment "Périmée (conflit avec main) : la prochaine synchro régénère les packs." || true
+              echo "::notice::PR #$n périmée (conflit), fermée ; rien publié."
+              exit 0
+            fi
             runs=$(gh api "repos/$R/actions/runs?head_sha=$sha&event=pull_request&per_page=50" -q '.workflow_runs[] | "\(.name)|\(.status)|\(.conclusion)"')
             if echo "$runs" | grep -q '^Vérification|'; then
               if ! echo "$runs" | grep -v '|completed|' | grep -q .; then
@@ -269,5 +277,6 @@ jobs:
             done
             echo "::error::fusion impossible"; exit 1
           fi
+          if [ -z "$verdict" ]; then echo "::warning::vérifications absentes après 50 min sur PR #$n : PR laissée ouverte."; exit 0; fi
           gh pr comment "$n" -R "$R" --body "e2e rouge : rien n'est publié dans main. La prochaine synchro remplacera cette PR une fois le code corrigé." || true
           echo "::warning::e2e rouge sur la synchro studio PR #$n : main reste intact."
