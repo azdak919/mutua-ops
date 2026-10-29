@@ -1,0 +1,77 @@
+name: Audit PDF toutes juridictions
+
+# Lancé depuis mutua-ops, qui détient déjà MUTUA_BOT_TOKEN : il lit mutua-studio et le dépôt
+# privé mutua-jurisdictions (lois archivées), audite chaque type permis de chaque juridiction
+# et publie les PDF en artefact. Aucun autre secret n'est nécessaire.
+on:
+  workflow_dispatch:
+    inputs:
+      jurisdictions:
+        description: "Identifiants séparés par des espaces (vide = toutes)"
+        required: false
+        default: ""
+  workflow_run:
+    workflows: ["Global Runtime Sync"]
+    types: [completed]
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdf-audit
+  cancel-in-progress: true
+
+jobs:
+  pdf-audit:
+    name: audit PDF (chaque type, annexes fr + en, loi archivée)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-studio
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
+          path: mutua-studio
+      - uses: actions/checkout@v4
+        with:
+          repository: azdak919/mutua-jurisdictions
+          token: ${{ secrets.MUTUA_BOT_TOKEN }}
+          path: mutua-jurisdictions
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mutua-studio/package-lock.json
+      - run: npm ci
+        working-directory: mutua-studio
+      - run: npx playwright install --with-deps chromium
+        working-directory: mutua-studio
+      - run: sudo apt-get install -y poppler-utils poppler-data
+      - name: Serveur statique
+        working-directory: mutua-studio
+        run: |
+          nohup python3 -m http.server 4181 --bind 127.0.0.1 >"$RUNNER_TEMP/http.log" 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:4181/web/generate.html >/dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/http.log"; exit 1
+      - name: Audit PDF
+        working-directory: mutua-studio
+        env:
+          MUTUA_TEST_BASE: http://127.0.0.1:4181
+          MUTUA_PDF_OUT: ${{ runner.temp }}/pdf-audit
+          MUTUA_JUR_ARCHIVE: ${{ github.workspace }}/mutua-jurisdictions
+          MUTUA_E2E_CONCURRENCY: "4"
+          MUTUA_PDF_AUDIT_STRICT: "1"
+          JURS: ${{ github.event.inputs.jurisdictions }}
+        run: node tests/pdf-audit.mjs $JURS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-audit
+          path: ${{ runner.temp }}/pdf-audit
+          retention-days: 14
