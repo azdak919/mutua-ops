@@ -48,9 +48,23 @@ jobs:
           cache-dependency-path: mutua-studio/package-lock.json
       - run: npm ci
         working-directory: mutua-studio
-      - run: npx playwright install --with-deps chromium
+      # Runner auto-hébergé (RUNNER_MODE=self) : les dépendances système sont déjà installées
+      # et apt peut être injoignable ; on n'appelle apt que si c'est nécessaire.
+      - name: Navigateur Playwright
         working-directory: mutua-studio
-      - run: sudo apt-get install -y poppler-utils poppler-data
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Poppler
+        run: |
+          if command -v pdftotext >/dev/null && command -v pdfinfo >/dev/null; then
+            echo "poppler déjà présent"
+          else
+            sudo apt-get install -y poppler-utils poppler-data
+          fi
       - name: Port libre (runner partagé)
         run: echo "CI_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')" >> "$GITHUB_ENV"
 
