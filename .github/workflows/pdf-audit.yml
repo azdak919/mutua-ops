@@ -19,10 +19,12 @@ permissions:
   contents: read
 
 # Audit complet : file FIFO, jamais annulé (un audit coupé = minutes perdues).
-# Audit ciblé (jurisdictions=…) : sa propre file ; un nouveau du même périmètre remplace l'ancien.
+# Audit ciblé (jurisdictions=…) : sa propre file FIFO par périmètre.
+# GitHub refuse « queue: max » avec cancel-in-progress vrai (le run échouait en 2 s,
+# « workflow file issue ») : on n'annule donc jamais, même un audit ciblé.
 concurrency:
   group: pdf-audit-${{ github.event.inputs.jurisdictions || 'all' }}
-  cancel-in-progress: ${{ github.event.inputs.jurisdictions != '' && github.event.inputs.jurisdictions != null }}
+  cancel-in-progress: false
   queue: max
 
 jobs:
