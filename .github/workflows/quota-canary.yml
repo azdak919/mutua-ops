@@ -1,0 +1,13 @@
+# Sonde du quota Actions : toujours sur un runner hébergé par GitHub.
+# Lancée par detector.sh (box) quand RUNNER_MODE=self ; si elle réussit,
+# le quota est revenu et le détecteur rebascule les repos sur GitHub.
+name: Quota canary
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo ok

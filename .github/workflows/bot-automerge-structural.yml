@@ -4,125 +4,56 @@ name: Bot automerge (ship on green)
 # Bots propose → CI green → merge. No PR review queue for bot/* work.
 # Product operators (Mutua users) own legal fitness of their instances.
 # Hard stop only: SOUL, stewardship covenant, trademarks, STEWARDS roster.
+#
+# Économie de minutes : aucun job n'attend en boucle. On réagit à la fin de la
+# Vérification d'une PR bot/* (workflow_run) et on fusionne seulement si elle est verte.
+# Sans protection de branche (privé, plan gratuit), c'est ce déclencheur qui sert de garde-fou.
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  # Re-evaluate when required checks finish
-  check_suite:
+  workflow_run:
+    workflows: ["Vérification", "DCO"]
     types: [completed]
 
 permissions:
   contents: write
   pull-requests: write
-  checks: read
+  actions: read
 
 concurrency:
-  group: automerge-${{ github.repository }}-${{ github.event.pull_request.number || github.event.check_suite.head_sha }}
+  group: automerge-${{ github.repository }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:
   bot-automerge:
     if: >
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.draft == false &&
-      startsWith(github.event.pull_request.head.ref, 'bot/')
-    runs-on: ubuntu-latest
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'bot/')
+    runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+      R: ${{ github.repository }}
+      BR: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - name: Kill-switch
+      - name: Kill-switch, classement et fusion
         env:
           MUTUA_BOTS_DISABLED: ${{ secrets.MUTUA_BOTS_DISABLED }}
         run: |
-          if [ "${MUTUA_BOTS_DISABLED:-}" = "1" ]; then
-            echo "MUTUA_BOTS_DISABLED=1 — skip automerge"
-            exit 0
-          fi
-
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Classify paths
-        id: classify
-        env:
-          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
           set -euo pipefail
-          BASE="${{ github.event.pull_request.base.sha }}"
-          HEAD="${{ github.event.pull_request.head.sha }}"
-          mapfile -t FILES < <(git diff --name-only "$BASE...$HEAD" || true)
-          if [ "${#FILES[@]}" -eq 0 ]; then
-            echo "decision=automerge" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "files:"
-          printf '  %s\n' "${FILES[@]}"
-
+          if [ "${MUTUA_BOTS_DISABLED:-}" = "1" ]; then echo "MUTUA_BOTS_DISABLED=1 — skip automerge"; exit 0; fi
+          PR=$(gh pr list -R "$R" --head "$BR" --state open --json number,headRefOid -q ".[] | select(.headRefOid == \"$SHA\") | .number")
+          [ -n "$PR" ] || { echo "Aucune PR ouverte à jour pour $BR@$SHA."; exit 0; }
+          # Les autres vérifications de ce commit (DCO…) doivent aussi être vertes.
+          bad=$(gh api "repos/$R/actions/runs?head_sha=$SHA&event=pull_request&per_page=50" -q '[.workflow_runs[] | select(.name != "Bot automerge (ship on green)") | select(.status != "completed" or (.conclusion != "success" and .conclusion != "skipped"))] | length')
+          [ "$bad" = 0 ] || { echo "::notice::$bad vérification(s) pas encore verte(s) : on attend leur fin."; exit 0; }
           # Constitution only — everything else from bot/* ships when CI is green.
-          block=0
-          for f in "${FILES[@]}"; do
-            case "$f" in
-              SOUL.md|*/SOUL.md|MUTUA-STEWARDSHIP*|TRADEMARKS*|STEWARDS.md|*/STEWARDS.md)
-                echo "BLOCK constitution/stewardship: $f"
-                block=1
-                ;;
-            esac
-          done
-
-          if [ "$block" = "1" ]; then
-            echo "decision=human-constitution" >> "$GITHUB_OUTPUT"
-          else
-            echo "decision=automerge" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Label and merge (or queue until green)
-        if: steps.classify.outputs.decision == 'automerge'
-        env:
-          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          PR="${{ github.event.pull_request.number }}"
-          gh pr edit "$PR" --add-label "bot-automerge" 2>/dev/null || \
-            gh label create "bot-automerge" --description "Bot PR ships on green CI" --color "0E8A16" 2>/dev/null || true
-          gh pr edit "$PR" --add-label "bot-automerge" 2>/dev/null || true
-          # Sans protection de branche (privé, plan gratuit), --auto fusionnerait tout de suite :
-          # on attend nous-mêmes que la Vérification de la PR soit verte (API Actions REST).
-          SHA="${{ github.event.pull_request.head.sha }}"
-          verdict=""
-          for i in $(seq 1 90); do
-            runs=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$SHA&event=pull_request&per_page=50" \
-              -q '.workflow_runs[] | select(.name != "Bot automerge (ship on green)") | "\(.name)|\(.status)|\(.conclusion)"')
-            if echo "$runs" | grep -q '^Vérification|' && ! echo "$runs" | grep -v '|completed|' | grep -q .; then
-              if echo "$runs" | grep -Eq '\|(failure|timed_out|cancelled|action_required)$'; then verdict=red; else verdict=green; fi
-              break
-            fi
-            sleep 20
-          done
-          echo "$runs"
-          if [ "$verdict" != green ]; then
-            echo "::warning::vérification non verte ($verdict) : PR #$PR laissée ouverte, main intact."
+          if gh pr view "$PR" -R "$R" --json files -q '.files[].path' | grep -Eq '(^|/)SOUL\.md$|^MUTUA-STEWARDSHIP|^TRADEMARKS|(^|/)STEWARDS\.md$'; then
+            gh pr comment "$PR" -R "$R" --body "Constitution gate : cette PR bot touche SOUL / stewardship / trademarks / STEWARDS — fusion humaine seulement. Voir mutua-ops/docs/BOTS-CONSTITUTION.md" || true
             exit 0
           fi
-          for i in 1 2 3 4 5; do
-            gh pr merge "$PR" --squash --delete-branch && exit 0
-            sleep $((i * 10))
-          done
-          echo "::warning::fusion différée (PR #$PR)"
-
-      - name: Comment when constitution block
-        if: steps.classify.outputs.decision == 'human-constitution'
-        env:
-          GH_TOKEN: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          PR="${{ github.event.pull_request.number }}"
-          gh pr comment "$PR" --body "$(cat <<'EOF'
-          ## Constitution gate
-
-          This bot PR touches SOUL / stewardship / trademarks / STEWARDS — **human merge only**.
-
-          Everything else from `bot/*` ships when CI is green (sole-maintainer / DOGE policy).
-          Legal fitness of Mutua products is owned by **instance operators**, not a PR review queue.
-
-          See mutua-ops/docs/BOTS-CONSTITUTION.md
-          EOF
-          )" || true
+          gh label create "bot-automerge" -R "$R" --description "Bot PR ships on green CI" --color "0E8A16" 2>/dev/null || true
+          gh pr edit "$PR" -R "$R" --add-label "bot-automerge" 2>/dev/null || true
+          for i in 1 2 3; do gh pr merge "$PR" -R "$R" --squash --delete-branch && exit 0; sleep $((i * 10)); done
+          echo "::warning::fusion différée (PR #$PR, conflit probable) : la prochaine synchro la remplace."
