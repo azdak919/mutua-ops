@@ -66,3 +66,7 @@ node scripts/governance/run_resilience_node.mjs
 ```
 
 Ops possède les bots, workflows et générateurs; il ne possède aucune vérité juridique. Responsabilité et contact : owner `azdak919`, revue dans [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## Auteur
+
+Mutua est une œuvre de **Charles Tison** (© 2026). Le dépôt est hébergé par le compte GitHub `azdak919`. Coordonnées : voir `AUTHORS`.
