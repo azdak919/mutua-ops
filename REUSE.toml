@@ -1,0 +1,21 @@
+version = 1
+SPDX-PackageName = "mutua-ops"
+SPDX-PackageDownloadLocation = "https://github.com/azdak919/mutua-ops"
+
+[[annotations]]
+path = ["**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "azdak919"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["**/*.md"]
+precedence = "closest"
+SPDX-FileCopyrightText = "azdak919"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = ["LICENSE", "LICENSES/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "Auteurs respectifs des licences"
+SPDX-License-Identifier = "LicenseRef-Not-Copyrightable"

@@ -1,10 +1,10 @@
-# License — Mutua Ops
+# Licence — Mutua Ops
 
-| Content | License |
+| Contenu | Licence |
 |---------|---------|
-| Bots, workflows, scripts, libraries | MPL-2.0 |
-| Interop schemas | Apache-2.0 |
-| Documentation | CC-BY-SA-4.0 |
+| Bots, workflows, scripts, bibliothèques, schémas | Apache-2.0 |
+| Documentation | CC-BY-4.0 |
 
-Full texts: [`LICENSES/`](./LICENSES/).  
-Hub matrix: https://github.com/azdak919/mutua/blob/main/LICENSING.md
+Titulaire : azdak919. Textes complets : [`LICENSE`](./LICENSE) et [`LICENSES/`](./LICENSES/). Description REUSE : [`REUSE.toml`](./REUSE.toml).
+Les textes de loi ne sont pas sous licence Mutua ; ils restent sous les droits de leur éditeur officiel.
+Matrice de l'écosystème : https://github.com/azdak919/mutua/blob/main/LICENSING.md
