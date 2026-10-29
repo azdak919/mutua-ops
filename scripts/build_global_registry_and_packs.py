@@ -311,7 +311,7 @@ def keep_if_unchanged(path: Path, pack_body: dict) -> dict:
 def is_filled_intent_map(path: Path) -> bool:
     """True only for an INTENT_MAP a human actually filled in.
 
-    scaffold_jurisdictions écrit un gabarit « draft scaffold » dont chaque
+    scaffold_jurisdictions écrit un gabarit « generated template » dont chaque
     intention vaut [TODO]. Le compter comme artefact juridique ferait passer la
     feuille en « données locales enrichies » sans qu'aucun droit local n'ait été
     lu — la même invention que la note de mission générique.
@@ -322,7 +322,7 @@ def is_filled_intent_map(path: Path) -> bool:
         text = path.read_text(encoding="utf-8")
     except Exception:
         return False
-    if "draft scaffold" in text.lower():
+    if "draft scaffold" in text.lower() or "generated template" in text.lower():
         return False
     return "[TODO" not in text
 
@@ -747,7 +747,7 @@ def main() -> int:
         "generated_at": now,
         "jurisdictions": all_cards,
         "live": ready_cards,
-        "draft": incomplete_cards,
+        "in_test": incomplete_cards,
         "counts": registry["counts"],
     }
     write_json_stable(OUT_ASSETS / "hub-index.json", hub_out)
