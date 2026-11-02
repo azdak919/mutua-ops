@@ -289,7 +289,13 @@ def studio_coverage() -> dict:
         data = json.loads(f.read_text(encoding="utf-8"))
     except Exception:
         data = {}
-    return {"ui": data.get("ui_ready") or ["fr", "en"], "doc": data.get("doc_ready") or ["fr", "en"]}
+    return {
+        "ui": data.get("ui_ready") or ["fr", "en"],
+        "doc": data.get("doc_ready") or ["fr", "en"],
+        # Exception par territoire : { "ec": ["es"] } rend prêts les documents d'un seul territoire
+        # sans basculer toute la langue (les autres territoires hispanophones restent « Bientôt »).
+        "doc_by_jur": data.get("doc_ready_by_jurisdiction") or {},
+    }
 
 
 def keep_if_unchanged(path: Path, pack_body: dict) -> dict:
@@ -621,7 +627,9 @@ def main() -> int:
         if orient:
             orientation_map[jid_for_orientation(path, leaf_fs)] = orient
         langs["ui_ready"] = langs["default"] in coverage["ui"]
-        langs["doc_ready"] = langs["default"] in coverage["doc"]
+        langs["doc_ready"] = langs["default"] in coverage["doc"] or langs["default"] in (
+            coverage["doc_by_jur"].get(jid_for_orientation(path, leaf_fs)) or []
+        )
         langs["fallback"] = "" if langs["ui_ready"] else "en"
         ui_langs = [langs["default"]]
         for c in langs["official"] + ["en", "fr"]:
