@@ -651,6 +651,11 @@ def main() -> int:
         for flag in ("visible_in_atlas", "visible_in_studio"):
             if pub_override.get(flag) is False:
                 publication[flag] = False
+        # Couverture partielle (hachuré) : loi seulement sectorielle (agricole, mise en marché, électricité…).
+        if pub_override.get("coverage") == "partial":
+            publication["coverage"] = "partial"
+            if pub_override.get("coverage_reason"):
+                publication["coverage_reason"] = pub_override["coverage_reason"]
         entry = {
             "id": pack_id,
             "country": country,
