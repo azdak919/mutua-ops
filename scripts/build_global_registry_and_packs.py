@@ -631,6 +631,15 @@ def main() -> int:
             coverage["doc_by_jur"].get(jid_for_orientation(path, leaf_fs)) or []
         )
         langs["fallback"] = "" if langs["ui_ready"] else "en"
+        if not langs["doc_ready"]:
+            # Documents dans une autre langue officielle déjà prête pour ce territoire
+            # (ex. es-ct : catalan pas prêt, documents en espagnol).
+            by_jur = coverage["doc_by_jur"].get(jid_for_orientation(path, leaf_fs)) or []
+            for c in langs.get("official") or []:
+                if c in by_jur:
+                    langs["fallback"] = c
+                    langs["doc_ready"] = True
+                    break
         ui_langs = [langs["default"]]
         for c in langs["official"] + ["en", "fr"]:
             if c not in ui_langs:
