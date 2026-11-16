@@ -2,6 +2,11 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · versions : [SemVer](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Corrigé
+- founder-guard : `sk` dans pack-health est la Slovaquie, pas un id canadien court (#67).
+
 ## [1.0.0] — 2026-10-29
 
 Première version stable. Plus aucun suffixe « draft », « alpha » ou « beta » dans les numéros de version.
