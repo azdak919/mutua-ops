@@ -9,6 +9,8 @@ Triggered situations (focus group / peer equity):
   4. Canada leaf ids not hierarchical (CA/QC must be ca-qc like au-nsw)
   5. Stale short pack directories (packs/qc) when ca-qc exists
   6. Charter redirects still pointing at short jur=on / jur=qc
+  7. pack-health still listing a Canadian short id (qc), not a country that
+     shares the code (sk = Slovakia, leaf_path SK; Saskatchewan is ca-sk)
 
 Does NOT auto-merge legal substance. Emits a report; with FOUNDER_GUARD_APPLY=1
 can open a GitHub issue on mutua-ops when findings exist (optional).
@@ -331,6 +333,104 @@ def check_path_to_key_regression(findings: list[dict]) -> None:
                 )
 
 
+def _load_registry_by_id() -> dict[str, dict]:
+    """Jurisdiction rows keyed by id. Canonical registry wins over the hub copy."""
+    found: dict[str, dict] = {}
+    for reg_path in (
+        JUR / "registry" / "registry.json",
+        HUB / "assets" / "data" / "registry.json",
+    ):
+        if not reg_path.is_file():
+            continue
+        try:
+            data = json.loads(reg_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        for row in data.get("jurisdictions") or []:
+            if not isinstance(row, dict):
+                continue
+            jid = str(row.get("id") or "")
+            if jid and jid not in found:
+                found[jid] = row
+    return found
+
+
+def _registry_row_is_canadian(row: dict) -> bool | None:
+    """True if the row is a Canadian leaf, False if it is some other jurisdiction.
+
+    None when the row names neither a country nor a leaf path — that is not
+    proof, and the caller must keep the finding.
+    """
+    country = str(row.get("country") or "").strip().upper()
+    leaf_path = str(row.get("leaf_path") or "").strip().upper().replace("\\", "/")
+    if country == "CA" or leaf_path == "CA" or leaf_path.startswith("CA/"):
+        return True
+    if country or leaf_path:
+        return False
+    return None
+
+
+def _pack_health_file_candidates(item: dict) -> list[Path]:
+    rel = str(item.get("path") or "").replace("\\", "/").lstrip("/")
+    if rel.startswith("packs/"):
+        rel = rel[len("packs/") :]
+    if not rel or rel.endswith("/"):
+        return []
+    roots = (
+        STUDIO / "public" / "packs",
+        STUDIO / "web" / "assets" / "jurisdictions" / "packs",
+    )
+    return [root / rel for root in roots]
+
+
+def _pack_file_is_canadian(item: dict) -> bool | None:
+    """True/False from a readable pack's jurisdiction path; None if none says.
+
+    Same evidence rule as ``_pack_dir_is_canadian``: ``path`` CA or CA/* is a
+    stale Canadian alias; any other jurisdiction path (SK = Slovakia) is not.
+    """
+    saw_path = False
+    canadian = False
+    for path in _pack_health_file_candidates(item):
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        jur_path = str(data.get("path") or data.get("leaf_path") or "").strip().upper().replace("\\", "/")
+        if not jur_path or jur_path.startswith("PACKS/") or jur_path.endswith(".JSON"):
+            continue
+        saw_path = True
+        if jur_path == "CA" or jur_path.startswith("CA/"):
+            canadian = True
+    if not saw_path:
+        return None
+    return canadian
+
+
+def _pack_health_leaf_is_stale_ca(leaf: str, item: dict, by_id: dict[str, dict]) -> bool:
+    """Short CA codes in pack-health are stale projections unless proven otherwise.
+
+    ``sk`` is both the old Saskatchewan alias and the ISO country Slovakia.
+    Clear the finding only when the registry or the pack file says this id is
+    not a Canadian leaf. A Canadian row, a Canadian pack path, or no readable
+    proof at all stays flagged — silence does not acquit.
+    """
+    if leaf not in CA_SHORT:
+        return False
+    row = by_id.get(leaf)
+    registry_verdict = _registry_row_is_canadian(row) if isinstance(row, dict) else None
+    pack_verdict = _pack_file_is_canadian(item if isinstance(item, dict) else {})
+    if registry_verdict is True or pack_verdict is True:
+        return True
+    if registry_verdict is False or pack_verdict is False:
+        return False
+    return True
+
+
 def check_pack_health_projection(findings: list[dict]) -> None:
     ph = HUB / "assets" / "data" / "status" / "pack-health.json"
     if not ph.exists():
@@ -339,9 +439,12 @@ def check_pack_health_projection(findings: list[dict]) -> None:
         data = json.loads(ph.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return
+    by_id = _load_registry_by_id()
     for item in data.get("items") or []:
+        if not isinstance(item, dict):
+            continue
         leaf = str(item.get("leaf") or "")
-        if leaf in CA_SHORT:
+        if _pack_health_leaf_is_stale_ca(leaf, item, by_id):
             findings.append(
                 finding(
                     "stale_pack_health_leaf",
