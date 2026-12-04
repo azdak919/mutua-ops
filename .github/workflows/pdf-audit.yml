@@ -33,17 +33,17 @@ jobs:
     runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-24.04' }}
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: azdak919/mutua-studio
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-studio
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: azdak919/mutua-jurisdictions
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-jurisdictions
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
@@ -89,7 +89,7 @@ jobs:
           MUTUA_PDF_AUDIT_STRICT: "1"
           JURS: ${{ github.event.inputs.jurisdictions }}
         run: node tests/pdf-audit.mjs $JURS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: pdf-audit
