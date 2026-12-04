@@ -39,7 +39,7 @@ jobs:
     outputs:
       studio_branch: ${{ steps.studio.outputs.branch }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: mutua-ops
 
@@ -70,19 +70,19 @@ jobs:
             echo "  gh secret set MUTUA_BOT_TOKEN -R azdak919/mutua-ops < token.txt"
             exit 1
           fi
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.kill.outputs.paused != '1'
         with:
           repository: azdak919/mutua-jurisdictions
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-jurisdictions
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.kill.outputs.paused != '1'
         with:
           repository: azdak919/mutua
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.kill.outputs.paused != '1'
         with:
           repository: azdak919/mutua-studio
