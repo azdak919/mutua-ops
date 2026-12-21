@@ -12,7 +12,9 @@ on:
       - "DCO"
       - "Founder Guard Bot"
       - "Global Runtime Sync"
-      - "Quota canary"
+      # Pas « Quota canary » : continue-on-error le rend toujours vert, et le
+      # détecteur (box) lit son job. Quand le quota Actions est épuisé, chaque
+      # sonde lançait ce workflow, bloqué lui aussi : un courriel toutes les 6 h.
       - "Vérification"
     branches: [main]
     types: [completed]
