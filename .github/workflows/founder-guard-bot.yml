@@ -37,26 +37,26 @@ jobs:
     runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: mutua-ops
 
       - name: Checkout hub (public surface)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: azdak919/mutua
           path: mutua
           token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Checkout studio
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: azdak919/mutua-studio
           path: mutua-studio
           token: ${{ secrets.MUTUA_BOT_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Checkout jurisdictions
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: azdak919/mutua-jurisdictions
           path: mutua-jurisdictions
