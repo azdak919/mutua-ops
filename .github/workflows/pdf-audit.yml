@@ -33,12 +33,12 @@ jobs:
     runs-on: ${{ vars.RUNNER_MODE == 'self' && fromJSON('["self-hosted","mutua"]') || 'ubuntu-24.04' }}
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: azdak919/mutua-studio
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
           path: mutua-studio
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: azdak919/mutua-jurisdictions
           token: ${{ secrets.MUTUA_BOT_TOKEN }}
